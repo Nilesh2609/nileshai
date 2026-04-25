@@ -2,19 +2,22 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import {
-  PButton,
-  PHeading,
-  PInputText,
-  PSpinner,
-  PText,
-} from "@porsche-design-system/components-react/ssr";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
+import { SevastolinkShell } from "../components/SevastolinkShell";
 
-const STARTER_PROMPTS = [
-  "What do you work on?",
-  "Summarize your background in a few bullets.",
-  "How can I get in touch?",
+const STARTER_COMMANDS = [
+  {
+    command: "profile --work",
+    prompt: "What do you work on?",
+  },
+  {
+    command: "profile --summary --brief",
+    prompt: "Summarize your background in a few bullets.",
+  },
+  {
+    command: "contact --open",
+    prompt: "How can I get in touch?",
+  },
 ];
 
 function getMessageText(message: UIMessage): string {
@@ -24,6 +27,33 @@ function getMessageText(message: UIMessage): string {
     )
     .map((part) => part.text)
     .join("");
+}
+
+function formatTime(date: Date) {
+  return date.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function TypewriterMessage({ content }: { content: string }) {
+  const [displayedLength, setDisplayedLength] = useState(0);
+
+  useEffect(() => {
+    if (displayedLength < content.length) {
+      const timeout = setTimeout(() => {
+        setDisplayedLength((l) => l + 1);
+      }, 18);
+      return () => clearTimeout(timeout);
+    }
+  }, [displayedLength, content]);
+
+  const textToShow = content.slice(0, displayedLength);
+  const isTyping = displayedLength < content.length;
+
+  return (
+    <>
+      {textToShow}
+      {isTyping && <span className="seva-cursor"></span>}
+    </>
+  );
 }
 
 export default function AiChatPage() {
@@ -37,14 +67,16 @@ export default function AiChatPage() {
   });
 
   const [draft, setDraft] = useState("");
+  const [time, setTime] = useState(formatTime(new Date()));
+  useEffect(() => {
+    const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   const busy = status === "submitted" || status === "streaming";
 
-  const onInput = useCallback((event: CustomEvent) => {
-    const target = event.target as unknown as { value?: string };
-    if (typeof target?.value === "string") {
-      setDraft(target.value);
-    }
+  const onInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    setDraft(event.target.value);
   }, []);
 
   const submit = useCallback(async () => {
@@ -65,120 +97,111 @@ export default function AiChatPage() {
   );
 
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
-      <header className="border-contrast-low border-b border-solid px-fluid-md py-fluid-sm">
-        <PHeading tag="h1" size="large">
-          Hi — ask me anything
-        </PHeading>
-        <PText size="small" className="mt-static-xs">
-          Answers are based on the profile in this site’s knowledge file.
-        </PText>
-      </header>
+    <SevastolinkShell
+      title="MODULE: CHAT_AI_V2.4 | OPERATOR: CREW | ENCRYPTION: AES-256"
+      ariaLive="polite"
+      ariaRelevant="additions text"
+    >
+              <div className="seva-chat-scroll">
+                {messages.length === 0 ? (
+                  <div className="seva-cli-intro">
+                    <div className="seva-cli-system-line">
+                      [SYS] CHAT_AI_V2.4 READY. ENTER COMMAND OR SELECT A MACRO.
+                    </div>
+                    <div className="seva-cli-system-line">
+                      [DIR] AVAILABLE MACROS:
+                    </div>
+                    <div className="seva-cli-command-grid">
+                      {STARTER_COMMANDS.map(({ command, prompt }) => (
+                        <button
+                          key={command}
+                          type="button"
+                          className="seva-cli-command-button"
+                          disabled={busy}
+                          onClick={() => {
+                            void sendMessage({ text: prompt });
+                          }}
+                        >
+                          <span className="seva-cli-command-prefix">$</span>
+                          {command}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
 
-      <div
-        aria-live="polite"
-        aria-relevant="additions text"
-        className="flex min-h-0 flex-1 flex-col overflow-hidden"
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-fluid-md overflow-y-auto px-fluid-md py-fluid-md">
-          {messages.length === 0 ? (
-            <div className="grid gap-fluid-sm">
-              <PText size="small" color="contrast-medium">
-                Try one of these:
-              </PText>
-              <div className="flex flex-wrap gap-static-sm">
-                {STARTER_PROMPTS.map((label) => (
-                  <PButton
-                    key={label}
-                    type="button"
-                    variant="secondary"
-                    compact={true}
+                <ul className="seva-cli-transcript">
+                  {messages.map((m) => {
+                    const msgTime = m.createdAt
+                      ? formatTime(new Date(m.createdAt))
+                      : time;
+                    
+                    return (
+                      <li
+                        key={m.id}
+                        className={`seva-cli-entry ${m.role === "user" ? "user" : "assistant"}`}
+                      >
+                        {m.role === "user" ? (
+                          <div className="seva-cli-command-line">
+                            <span className="seva-cli-prompt">
+                              CREW@NILESH.AI:~$
+                            </span>
+                            <span className="seva-cli-command">
+                              {getMessageText(m)}
+                            </span>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="seva-cli-output-meta">
+                              [{msgTime}] NILESH_AI OUTPUT_STREAM
+                            </div>
+                            <pre className="seva-cli-output"><TypewriterMessage content={getMessageText(m)} /></pre>
+                          </>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {busy ? (
+                  <div className="seva-cli-status-line">
+                    <span>[SYS]</span>
+                    <span>PROCESSING QUERY</span>
+                    <div className="seva-typing-dots">
+                      <div className="seva-dot" />
+                      <div className="seva-dot" />
+                      <div className="seva-dot" />
+                    </div>
+                  </div>
+                ) : null}
+
+                {error ? (
+                  <div className="seva-cli-error">[ERR] {error.message}</div>
+                ) : null}
+
+                <form className="seva-input-container" onSubmit={onSubmitForm}>
+                  <span className="seva-input-prefix">CREW@NILESH.AI:~$</span>
+                  <input
+                    id="chat-input"
+                    name="message"
+                    className="seva-input"
+                    placeholder="TYPE COMMAND..."
+                    value={draft}
+                    onChange={onInput}
                     disabled={busy}
-                    onClick={() => {
-                      void sendMessage({ text: label });
-                    }}
-                  >
-                    {label}
-                  </PButton>
-                ))}
+                    autoComplete="off"
+                  />
+                  {busy ? (
+                    <button
+                      type="button"
+                      className="seva-inline-abort"
+                      onClick={() => stop()}
+                    >
+                      [ABORT]
+                    </button>
+                  ) : null}
+                </form>
               </div>
-            </div>
-          ) : null}
-
-          <ul className="m-0 flex list-none flex-col gap-fluid-md p-0">
-            {messages.map((m) => (
-              <li
-                key={m.id}
-                className={
-                  m.role === "user"
-                    ? "self-end rounded-lg bg-frosted px-fluid-sm py-static-sm"
-                    : "self-start rounded-lg border-contrast-low border border-solid bg-canvas px-fluid-sm py-static-sm"
-                }
-              >
-                <PText size="x-small" color="contrast-medium">
-                  {m.role === "user" ? "You" : "Assistant"}
-                </PText>
-                <PText size="medium" className="mt-static-xs whitespace-pre-wrap">
-                  {getMessageText(m)}
-                </PText>
-              </li>
-            ))}
-          </ul>
-
-          {error ? (
-            <PText color="notification-error" size="small">
-              {error.message}
-            </PText>
-          ) : null}
-        </div>
-
-        <form
-          className="border-contrast-low border-t border-solid px-fluid-md py-fluid-sm"
-          onSubmit={onSubmitForm}
-        >
-          <div className="flex flex-col gap-static-sm md:flex-row md:items-end">
-            <div className="min-w-0 flex-1">
-              <PInputText
-                name="message"
-                label="Message"
-                placeholder="Type your question…"
-                value={draft}
-                onInput={onInput}
-                disabled={busy}
-              />
-            </div>
-            <div className="flex shrink-0 gap-static-sm">
-              {busy ? (
-                <PButton
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    stop();
-                  }}
-                >
-                  Stop
-                </PButton>
-              ) : null}
-              <PButton
-                type="submit"
-                variant="primary"
-                disabled={busy || draft.trim().length === 0}
-                loading={busy}
-              >
-                Send
-              </PButton>
-            </div>
-          </div>
-          {busy ? (
-            <div className="mt-static-sm flex items-center gap-static-xs">
-              <PSpinner size="small" />
-              <PText size="x-small" color="contrast-medium">
-                Thinking…
-              </PText>
-            </div>
-          ) : null}
-        </form>
-      </div>
-    </div>
+    </SevastolinkShell>
   );
 }

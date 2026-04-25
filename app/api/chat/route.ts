@@ -1,4 +1,4 @@
-import { openai } from "@ai-sdk/openai";
+import { google } from "@ai-sdk/google";
 import { convertToModelMessages, streamText, type UIMessage } from "ai";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 
@@ -37,7 +37,7 @@ Rules:
 ${knowledge}`;
 
   const result = streamText({
-    model: openai("gpt-4o-mini"),
+    model: google("gemini-2.5-flash"),
     system,
     messages: await convertToModelMessages(body.messages),
   });

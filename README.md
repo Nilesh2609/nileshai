@@ -6,7 +6,7 @@ Single-screen portfolio chat built with [Next.js](https://nextjs.org), the [Pors
 
 1. Create `.env.local` from the example (same keys as [`.env.example`](.env.example)).
 
-2. Set `OPENAI_API_KEY` in `.env.local` (OpenAI API key used by `@ai-sdk/openai` with the `gpt-4o-mini` model).
+2. Set `GOOGLE_GENERATIVE_AI_API_KEY` in `.env.local` from [Google AI Studio](https://aistudio.google.com/apikey). The chat API uses `@ai-sdk/google` with the `gemini-2.0-flash` model.
 
 3. Edit [`content/profile.md`](content/profile.md) with your real background, projects, and contact info.
 
@@ -29,7 +29,7 @@ Single-screen portfolio chat built with [Next.js](https://nextjs.org), the [Pors
 ## Deploy (Vercel)
 
 1. Push the repo and import the project in [Vercel](https://vercel.com).
-2. Add `OPENAI_API_KEY` under Project → Settings → Environment Variables for Production (and Preview if needed).
+2. Add `GOOGLE_GENERATIVE_AI_API_KEY` under Project → Settings → Environment Variables for Production (and Preview if needed).
 3. Deploy; the app expects Node 18+ (see `package.json` / Vercel defaults).
 
 ## Porsche Design System notes
