@@ -3,8 +3,13 @@ import { IntroLoadingGate } from "./components/IntroLoadingGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Personal AI",
+  title: "Nilesh's AI",
   description: "Ask me about my work and background",
+  icons: {
+    icon: "/nilesh-ai-icon.png",
+    shortcut: "/nilesh-ai-icon.png",
+    apple: "/nilesh-ai-icon.png",
+  },
 };
 
 export default function RootLayout({
