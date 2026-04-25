@@ -43,7 +43,7 @@ export function SevastolinkShell({
   }, []);
 
   return (
-    <div className="h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
+    <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
       <div className="crt-overlay" />
       <div className="crt-flicker-wrapper">
         <header className="seva-header">

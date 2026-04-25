@@ -129,13 +129,13 @@ export default function AiChatPage() {
                       [SYS] NILESH.AI ONLINE — Connection established.
                     </div>
                     <div className="seva-cli-system-line">
-                      [INFO] You are now accessing Nilesh Suvarna's personal portfolio interface.
+                      [INFO] You are now accessing Nilesh Suvarna&apos;s personal portfolio interface.
                     </div>
                     <div className="seva-cli-system-line">
                       [INFO] Query projects, experience, skills, or contact to begin.
                     </div>
                     <div className="seva-cli-system-line">
-                      [SYS] TERMINAL IDLE. Enter a query to inspect Nilesh's portfolio data.
+                      [SYS] TERMINAL IDLE. Enter a query to inspect Nilesh&apos;s portfolio data.
                     </div>
                     <div className="seva-cli-system-line">
                       [ACTIVE] AVAILABLE MACROS:
@@ -208,15 +208,15 @@ export default function AiChatPage() {
 
                 <form className="seva-input-container" onSubmit={onSubmitForm}>
                   <span className="seva-input-prefix">CREW@NILESH.AI:~$</span>
-                  <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                    <div className="seva-input-display" style={{ pointerEvents: 'none', position: 'absolute', left: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', whiteSpace: 'pre', overflow: 'hidden' }}>
+                  <div className="seva-input-field">
+                    <div className="seva-input-display">
                       {draft}<span className={cursorClass}></span>
                     </div>
                     <input
                       id="chat-input"
                       name="message"
                       className="seva-input"
-                      style={{ color: 'transparent', caretColor: 'transparent', background: 'transparent', width: '100%', height: '100%', zIndex: 1 }}
+                      style={{ color: 'transparent', caretColor: 'transparent' }}
                       value={draft}
                       onChange={onInput}
                       disabled={busy}

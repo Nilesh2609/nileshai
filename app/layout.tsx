@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IntroLoadingGate } from "./components/IntroLoadingGate";
 import "./globals.css";
 
@@ -10,6 +10,11 @@ export const metadata: Metadata = {
     shortcut: "/nilesh-ai-icon.png",
     apple: "/nilesh-ai-icon.png",
   },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
