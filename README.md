@@ -1,6 +1,6 @@
-# Personal AI (Pearl-style chat)
+# Personal AI
 
-Single-screen portfolio chat built with [Next.js](https://nextjs.org), the [Porsche Design System](https://designsystem.porsche.com/), and the [Vercel AI SDK](https://ai-sdk.dev/). The assistant answers from curated content in [`content/profile.md`](content/profile.md) via the chat API’s system prompt.
+Single-screen portfolio chat built with [Next.js](https://nextjs.org), and the [Vercel AI SDK](https://ai-sdk.dev/). The assistant answers from curated content in [`content/profile.md`](content/profile.md) via the chat API’s system prompt.
 
 ## Setup
 
@@ -31,7 +31,3 @@ Single-screen portfolio chat built with [Next.js](https://nextjs.org), the [Pors
 1. Push the repo and import the project in [Vercel](https://vercel.com).
 2. Add `GOOGLE_GENERATIVE_AI_API_KEY` under Project → Settings → Environment Variables for Production (and Preview if needed).
 3. Deploy; the app expects Node 18+ (see `package.json` / Vercel defaults).
-
-## Porsche Design System notes
-
-This project uses `@porsche-design-system/components-react` **v3**, which exposes the Tailwind theme at `@porsche-design-system/components-react/tailwindcss`. The root package entry resolves to JavaScript, so global CSS uses Tailwind + the PDS Tailwind theme only; component scripts and styling are loaded via `PorscheDesignSystemProvider` at runtime. Upgrading to PDS v4 may allow the single `@import '@porsche-design-system/components-react'` stylesheet pattern from the latest docs.
