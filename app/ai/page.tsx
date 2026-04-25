@@ -132,9 +132,7 @@ export default function AiChatPage() {
 
                 <ul className="seva-cli-transcript">
                   {messages.map((m) => {
-                    const msgTime = m.createdAt
-                      ? formatTime(new Date(m.createdAt))
-                      : time;
+                    const msgTime = time;
                     
                     return (
                       <li

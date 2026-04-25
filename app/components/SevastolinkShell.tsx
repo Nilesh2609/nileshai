@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type AriaAttributes, type ReactNode } from "react";
 
 const NAV_ITEMS = [
   { href: "/ai", label: "CHAT" },
@@ -25,7 +25,7 @@ type SevastolinkShellProps = {
   title: string;
   children: ReactNode;
   ariaLive?: "off" | "polite" | "assertive";
-  ariaRelevant?: string;
+  ariaRelevant?: AriaAttributes["aria-relevant"];
 };
 
 export function SevastolinkShell({
