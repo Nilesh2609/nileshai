@@ -7,23 +7,23 @@ import {
   type ReactNode,
 } from "react";
 
-const MIN_MS = 5000;
+const READY_AT_MS = 6000;
+const TOTAL_LOADING_MS = 7000;
 const FADE_MS = 450;
-const BOOT_STAGGER_MS = 350;
 
 const BOOT_LINES_BEFORE_BAR: string[] = [
-  "INITIALIZING PERSONAL AI ASSISTANT...",
-  "LOADING PROFILE KNOWLEDGE BASE............... [OK]",
-  "SYNCING EXPERIENCE & PROJECT DATA............ [OK]",
+  "INITIALIZING PERSONAL KNOWLEDGE MODULES...",
+  "LOADING: EXPERIENCE, PROJECTS, CASE STUDIES",
 ];
 
 const BOOT_LINES_AFTER_BAR: string[] = [
-  "ESTABLISHING SECURE CHAT SESSION............. [OK]",
-  "PREPARING CONVERSATION INTERFACE............. [OK]",
+  "VISITOR ACCESS GRANTED",
 ];
 
 const TOTAL_BOOT_STEPS =
   BOOT_LINES_BEFORE_BAR.length + BOOT_LINES_AFTER_BAR.length + 1;
+const BOOT_STAGGER_MS = READY_AT_MS / TOTAL_BOOT_STEPS;
+const MIN_MS = TOTAL_LOADING_MS - FADE_MS;
 
 type Props = {
   children: ReactNode;
@@ -148,7 +148,7 @@ export function IntroLoadingGate({ children }: Props) {
 
           <div className="relative z-10 flex max-w-3xl flex-col">
             <h1 className="boot-heading m-0 text-[clamp(2rem,8vw,4rem)] leading-none">
-              NILESH.AI OS v1.0
+              NILESH.AI // PORTFOLIO TERMINAL v2.4
             </h1>
             <p
               className="mt-3 text-right text-[0.72rem] tracking-[0.28em] text-[var(--phosphor-dim)] sm:text-[0.78rem]"
@@ -180,7 +180,7 @@ export function IntroLoadingGate({ children }: Props) {
                 className="boot-line boot-line-ready"
                 style={{ animation: "boot-appear 0.2s ease forwards" }}
               >
-                SYSTEM READY. ASK ME ANYTHING.
+                [SYS] QUERY THE TERMINAL TO LEARN ABOUT NILESH
               </div>
             ) : null}
 

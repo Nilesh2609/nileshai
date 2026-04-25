@@ -2,20 +2,24 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { SevastolinkShell } from "../components/SevastolinkShell";
 
 const STARTER_COMMANDS = [
   {
-    command: "profile --work",
+    command: "PROFILE --SUMMARY",
     prompt: "What do you work on?",
   },
   {
-    command: "profile --summary --brief",
+    command: "PROFILE --WORK",
     prompt: "Summarize your background in a few bullets.",
   },
   {
-    command: "contact --open",
+    command: "PROFILE --CASE-STUDIES",
+    prompt: "Share key case studies and outcomes.",
+  },
+  {
+    command: "PROFILE --CONTACT",
     prompt: "How can I get in touch?",
   },
 ];
@@ -68,15 +72,29 @@ export default function AiChatPage() {
 
   const [draft, setDraft] = useState("");
   const [time, setTime] = useState(formatTime(new Date()));
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
     return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    };
   }, []);
 
   const busy = status === "submitted" || status === "streaming";
 
   const onInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setDraft(event.target.value);
+    setIsTyping(true);
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = setTimeout(() => {
+      setIsTyping(false);
+    }, 1500);
   }, []);
 
   const submit = useCallback(async () => {
@@ -96,6 +114,8 @@ export default function AiChatPage() {
     [submit],
   );
 
+  const cursorClass = busy ? "cursor-processing" : isTyping ? "cursor-typing" : "cursor-idle";
+
   return (
     <SevastolinkShell
       title="MODULE: CHAT_AI_V2.4 | OPERATOR: CREW | ENCRYPTION: AES-256"
@@ -106,10 +126,19 @@ export default function AiChatPage() {
                 {messages.length === 0 ? (
                   <div className="seva-cli-intro">
                     <div className="seva-cli-system-line">
-                      [SYS] CHAT_AI_V2.4 READY. ENTER COMMAND OR SELECT A MACRO.
+                      [SYS] NILESH.AI ONLINE — Connection established.
                     </div>
                     <div className="seva-cli-system-line">
-                      [DIR] AVAILABLE MACROS:
+                      [INFO] You are now accessing Nilesh Suvarna's personal portfolio interface.
+                    </div>
+                    <div className="seva-cli-system-line">
+                      [INFO] Query projects, experience, skills, or contact to begin.
+                    </div>
+                    <div className="seva-cli-system-line">
+                      [SYS] TERMINAL IDLE. Enter a query to inspect Nilesh's portfolio data.
+                    </div>
+                    <div className="seva-cli-system-line">
+                      [ACTIVE] AVAILABLE MACROS:
                     </div>
                     <div className="seva-cli-command-grid">
                       {STARTER_COMMANDS.map(({ command, prompt }) => (
@@ -179,16 +208,22 @@ export default function AiChatPage() {
 
                 <form className="seva-input-container" onSubmit={onSubmitForm}>
                   <span className="seva-input-prefix">CREW@NILESH.AI:~$</span>
-                  <input
-                    id="chat-input"
-                    name="message"
-                    className="seva-input"
-                    placeholder="TYPE COMMAND..."
-                    value={draft}
-                    onChange={onInput}
-                    disabled={busy}
-                    autoComplete="off"
-                  />
+                  <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+                    <div className="seva-input-display" style={{ pointerEvents: 'none', position: 'absolute', left: 0, top: 0, bottom: 0, display: 'flex', alignItems: 'center', whiteSpace: 'pre', overflow: 'hidden' }}>
+                      {draft}<span className={cursorClass}></span>
+                    </div>
+                    <input
+                      id="chat-input"
+                      name="message"
+                      className="seva-input"
+                      style={{ color: 'transparent', caretColor: 'transparent', background: 'transparent', width: '100%', height: '100%', zIndex: 1 }}
+                      value={draft}
+                      onChange={onInput}
+                      disabled={busy}
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                  </div>
                   {busy ? (
                     <button
                       type="button"

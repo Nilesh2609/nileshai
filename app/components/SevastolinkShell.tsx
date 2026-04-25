@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type AriaAttributes, type ReactNode } from "react";
 
 const NAV_ITEMS = [
-  { href: "/ai", label: "CHAT" },
+  { href: "/ai", label: "CHAT_AI" },
   { href: "/about", label: "ABOUT" },
   { href: "/profile", label: "PROFILE" },
   { href: "/case-study", label: "CASE STUDY" },
@@ -64,7 +64,9 @@ export function SevastolinkShell({
             </div>
             <div>
               <div className="seva-sys-name">NILESH.AI</div>
-              <div className="seva-subtitle">Personal AI Terminal</div>
+              <div className="seva-subtitle">
+                Personal portfolio terminal. Designed by Nilesh Suvarna.
+              </div>
             </div>
           </div>
           <div className="seva-header-right">

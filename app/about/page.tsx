@@ -2,24 +2,32 @@ import { SevastolinkShell } from "../components/SevastolinkShell";
 
 export default function AboutPage() {
   return (
-    <SevastolinkShell title="MODULE: ABOUT_V1.0 | OPERATOR: CREW | ENCRYPTION: AES-256">
+    <SevastolinkShell title="ABOUT // NILESH.AI">
       <div className="seva-page-scroll">
         <section className="seva-page-section">
-          <div className="seva-page-kicker">[FILE] PERSONAL / ABOUT</div>
-          <h1 className="seva-page-heading">ABOUT NILESH</h1>
+          <div className="seva-page-kicker">[ACTIVE] ABOUT MODULE</div>
+          <h1 className="seva-page-heading">What is this terminal?</h1>
           <p>
-            Nilesh Suvarna is a product designer focused on turning complex workflows into clear,
-            trusted digital experiences across SaaS and consumer products.
+            NILESH.AI is an interactive portfolio interface built to help visitors explore Nilesh
+            Suvarna&apos;s work, background, and design thinking through conversation.
+          </p>
+          <p>
+            Instead of scrolling a static portfolio, you can query his projects, inspect case
+            studies, review skills, and get a quick read on who he is and what he builds - all
+            through a conversational terminal.
+          </p>
+          <p>
+            Nilesh is a Product Designer &amp; Builder with 3+ years of experience across B2B SaaS
+            and hospitality. He specialises in UX design, design systems, and AI-assisted
+            prototyping.
           </p>
         </section>
 
         <section className="seva-page-section">
-          <div className="seva-page-kicker">[SYS] OPERATING PRINCIPLES</div>
-          <ul className="seva-terminal-list">
-            <li>Translate ambiguity into structured product decisions.</li>
-            <li>Design interfaces that make complex actions feel controlled.</li>
-            <li>Balance research, interaction design, visual systems, and handoff quality.</li>
-          </ul>
+          <div className="seva-page-kicker">
+            [INFO] Interface designed and built by Nilesh Suvarna. Not affiliated with
+            Weyland-Yutani Corp.
+          </div>
         </section>
       </div>
     </SevastolinkShell>

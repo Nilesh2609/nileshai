@@ -1,25 +1,36 @@
 import { SevastolinkShell } from "../components/SevastolinkShell";
 
 export default function CaseStudyPage() {
+  const missionLogs = [
+    "MISSION: LeadFlo redesign for B2B sales workflows.",
+    "STACK: UX research, IA, interaction design, visual design, design systems.",
+    "OUTCOME: Campaign setup 35% faster, analyst requests reduced around 30%.",
+    "STATUS: COMPLETE",
+  ];
+
   return (
-    <SevastolinkShell title="MODULE: CASE_STUDY_V1.0 | OPERATOR: CREW | ENCRYPTION: AES-256">
+    <SevastolinkShell title="CASE STUDIES // SELECTED MISSIONS">
       <div className="seva-page-scroll">
         <section className="seva-page-section">
-          <div className="seva-page-kicker">[FILE] PERSONAL / CASE STUDY</div>
-          <h1 className="seva-page-heading">CASE STUDY</h1>
+          <div className="seva-page-kicker">[ACTIVE] MISSION ARCHIVE</div>
+          <h1 className="seva-page-heading">Project Logs</h1>
           <p>
-            LeadFlo: redesigned fragmented sales workflows into one unified experience, enabling
-            faster campaign setup and better self-serve reporting.
+            Documented design operations from Nilesh&apos;s work history. Each log includes the
+            problem, approach, and measured outcome.
           </p>
         </section>
 
         <section className="seva-page-section">
-          <div className="seva-page-kicker">[LOG] PROJECT TRACE</div>
-          <ul className="seva-terminal-list">
-            <li>Mapped fragmented campaign setup and reporting workflows.</li>
-            <li>Reduced cognitive load by grouping actions into a unified operating model.</li>
-            <li>Improved self-serve clarity for campaign status and performance review.</li>
-          </ul>
+          <div className="seva-page-kicker">[LOG] MISSION RECORD</div>
+          {missionLogs.length === 0 ? (
+            <p>[SYS] No mission logs found. Query the chat terminal for project details.</p>
+          ) : (
+            <ul className="seva-terminal-list">
+              {missionLogs.map((log) => (
+                <li key={log}>{log}</li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
     </SevastolinkShell>

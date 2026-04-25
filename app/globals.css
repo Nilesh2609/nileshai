@@ -801,6 +801,14 @@ body {
   text-transform: none;
 }
 
+.seva-input-display {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--phosphor);
+}
+
 .seva-input::placeholder {
   color: var(--phosphor-faint);
 }
@@ -930,4 +938,45 @@ body {
   100% {
     width: 100%;
   }
+}
+
+/* TERMINAL CURSOR */
+@keyframes terminalBlink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes terminalFlicker {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.cursor-idle {
+  display: inline-block;
+  width: 10px;
+  height: 1.1em;
+  background: var(--phosphor);
+  animation: terminalBlink 1s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+
+.cursor-typing {
+  display: inline-block;
+  width: 10px;
+  height: 1.1em;
+  background: var(--phosphor);
+  animation: none;
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+
+.cursor-processing {
+  display: inline-block;
+  width: 10px;
+  height: 1.1em;
+  background: var(--phosphor);
+  animation: terminalFlicker 0.15s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 2px;
 }
