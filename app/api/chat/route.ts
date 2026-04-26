@@ -5,7 +5,7 @@ import { loadKnowledgeBase } from "@/lib/knowledge";
 export const maxDuration = 60;
 
 function getVisitorPersonaDirective(personaRaw: string | undefined): string {
-  const key = (personaRaw ?? "UNKNOWN").trim().toUpperCase();
+  const key = (personaRaw ?? "TRAVELLER").trim().toUpperCase();
   switch (key) {
     case "RECRUITER":
       return `## Visitor persona: RECRUITER
@@ -20,12 +20,12 @@ function getVisitorPersonaDirective(personaRaw: string | undefined): string {
     case "COLLABORATOR":
       return `## Visitor persona: COLLABORATOR
 - Prioritize handoff quality, async communication, workshop and critique habits, and partnership with engineering.`;
-    case "UNKNOWN":
-      return `## Visitor persona: UNKNOWN
-- The visitor has not declared a specific role. Keep answers balanced; invite them to narrow intent (hiring, build partnership, design critique, etc.).`;
+    case "TRAVELLER":
+      return `## Visitor persona: TRAVELLER
+- The visitor is browsing without a fixed professional role. Keep answers balanced; invite them to narrow intent (hiring, build partnership, design critique, etc.).`;
     default:
       return `## Visitor-declared role
-The visitor stated their role as: "${personaRaw?.trim() || "UNKNOWN"}".
+The visitor stated their role as: "${personaRaw?.trim() || "TRAVELLER"}".
 - Prioritize information most relevant to that role while staying grounded in the knowledge base.`;
   }
 }

@@ -495,14 +495,11 @@ body {
 
 .seva-persona-chip-row {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
   gap: 0.5rem;
   margin-top: 0.35rem;
-  overflow-x: auto;
-  padding-bottom: 0.2rem;
-  -webkit-overflow-scrolling: touch;
   width: 100%;
   max-width: 100%;
 }
@@ -510,21 +507,27 @@ body {
 .seva-persona-chip {
   flex: 0 0 auto;
   border: 1px solid var(--border-bright);
-  background: transparent;
+  background: rgba(0, 255, 65, 0.03);
   color: var(--phosphor);
   font-family: var(--font-mono);
-  font-size: 0.82rem;
-  letter-spacing: 0.06em;
-  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.55rem 0.9rem;
   cursor: pointer;
   white-space: nowrap;
   transition:
+    background 120ms ease,
     box-shadow 120ms ease,
     color 120ms ease;
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .seva-persona-chip:hover:not(:disabled) {
-  box-shadow: 0 0 10px var(--phosphor-glow);
+  background: var(--phosphor);
+  color: var(--bg);
+  box-shadow: 0 0 12px var(--phosphor-glow-strong);
 }
 
 .seva-persona-chip:disabled {
