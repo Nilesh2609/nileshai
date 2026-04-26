@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type AriaAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type AriaAttributes, type ReactNode } from "react";
 
 const NAV_ITEMS = [
   { href: "/ai", label: "CHAT_AI" },
@@ -26,6 +26,7 @@ type SevastolinkShellProps = {
   children: ReactNode;
   ariaLive?: "off" | "polite" | "assertive";
   ariaRelevant?: AriaAttributes["aria-relevant"];
+  infoLine?: string;
 };
 
 export function SevastolinkShell({
@@ -33,14 +34,31 @@ export function SevastolinkShell({
   children,
   ariaLive,
   ariaRelevant,
+  infoLine,
 }: SevastolinkShellProps) {
   const pathname = usePathname();
   const [time, setTime] = useState(formatTime(new Date()));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const sidebarRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => setTime(formatTime(new Date())), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Close menu when clicking outside the sidebar
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      if (sidebarRef.current && !sidebarRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [menuOpen]);
+
+  const activeLabel = NAV_ITEMS.find((item) => item.href === pathname)?.label ?? "";
 
   return (
     <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
@@ -80,9 +98,25 @@ export function SevastolinkShell({
         </header>
 
         <div className="seva-body">
-          <aside className="seva-sidebar">
-            <div className="seva-sidebar-section">FOLDERS</div>
-            <div className="seva-sidebar-nav">
+          <aside className="seva-sidebar" ref={sidebarRef}>
+            {/* Mobile compact bar: label + current section + toggle */}
+            <div className="seva-sidebar-header">
+              <div className="seva-sidebar-section">FOLDERS</div>
+              {activeLabel ? (
+                <span className="seva-sidebar-crumb">&gt; {activeLabel}</span>
+              ) : null}
+              <button
+                className="seva-menu-toggle"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-label="Toggle navigation menu"
+                type="button"
+              >
+                {menuOpen ? "[CLOSE]" : "[MENU]"}
+              </button>
+            </div>
+
+            <div className={`seva-sidebar-nav${menuOpen ? " open" : ""}`}>
               {NAV_ITEMS.map(({ href, label }) => {
                 const isActive = pathname === href;
                 return (
@@ -92,6 +126,7 @@ export function SevastolinkShell({
                     className={`seva-sidebar-item seva-sidebar-item-link ${
                       isActive ? "active" : ""
                     }`}
+                    onClick={() => setMenuOpen(false)}
                   >
                     {isActive ? (
                       <>
@@ -112,6 +147,10 @@ export function SevastolinkShell({
             <div className="seva-title-chip">
               <span className="seva-title-chip-text">{title}</span>
             </div>
+
+            {infoLine ? (
+              <div className="seva-module-info">{infoLine}</div>
+            ) : null}
 
             <div
               aria-live={ariaLive}

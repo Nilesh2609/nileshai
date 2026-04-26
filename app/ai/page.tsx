@@ -2,8 +2,62 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+
+function subscribeReducedMotion(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getReducedMotionSnapshot() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getReducedMotionServerSnapshot() {
+  return false;
+}
 import { SevastolinkShell } from "../components/SevastolinkShell";
+
+const PERSONA_CHIPS = [
+  { id: "RECRUITER", label: "[ RECRUITER ]" },
+  { id: "FOUNDER", label: "[ FOUNDER ]" },
+  { id: "DESIGNER", label: "[ DESIGNER ]" },
+  { id: "COLLABORATOR", label: "[ COLLABORATOR ]" },
+  { id: "UNKNOWN", label: "[ UNKNOWN ]" },
+] as const;
+
+const PHASE1_LINES = [
+  "[SYS] NILESH.AI ONLINE — Connection established.",
+  "[INFO] You are now accessing Nilesh Suvarna's personal portfolio interface.",
+  "[INFO] Query projects, experience, skills, or contact to begin.",
+  "[INFO] Query projects, experience, skills, or contact to begin.",
+  "[SYS] SELECT CLEARANCE PROFILE:",
+  "[SYS] SELECT Macro's or start typing",
+] as const;
+
+function bootCharMs(line: string): number {
+  return line.length < 30 ? 40 : 30;
+}
+
+function bootPauseMs(line: string): number {
+  return line.length < 30 ? 500 : 700;
+}
+
+const CLI_PROMPT = "CREW@NILESH.AI:~$";
 
 const STARTER_COMMANDS = [
   {
@@ -61,8 +115,32 @@ function TypewriterMessage({ content }: { content: string }) {
 }
 
 export default function AiChatPage() {
+  const [visitorPersona, setVisitorPersona] = useState<string | null>(null);
+  const [unknownRolePending, setUnknownRolePending] = useState(false);
+  const [unknownRoleDraft, setUnknownRoleDraft] = useState("");
+  const visitorPersonaRef = useRef<string | null>(null);
+  visitorPersonaRef.current = visitorPersona;
+
   const transport = useMemo(
-    () => new DefaultChatTransport({ api: "/api/chat" }),
+    () =>
+      new DefaultChatTransport({
+        api: "/api/chat",
+        fetch: async (input, init) => {
+          const nextInit: RequestInit = init ? { ...init } : {};
+          if (typeof nextInit.body === "string") {
+            try {
+              const parsed: Record<string, unknown> = JSON.parse(nextInit.body);
+              nextInit.body = JSON.stringify({
+                ...parsed,
+                persona: visitorPersonaRef.current ?? undefined,
+              });
+            } catch {
+              /* keep original body */
+            }
+          }
+          return fetch(input, nextInit);
+        },
+      }),
     [],
   );
 
@@ -71,9 +149,16 @@ export default function AiChatPage() {
   });
 
   const [draft, setDraft] = useState("");
+  const [bootLineText, setBootLineText] = useState("");
+  const [phase1BootDone, setPhase1BootDone] = useState(false);
+  const prefersReducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot,
+  );
   const [time, setTime] = useState(formatTime(new Date()));
   const [isTyping, setIsTyping] = useState(false);
-  const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
@@ -87,6 +172,120 @@ export default function AiChatPage() {
   }, []);
 
   const busy = status === "submitted" || status === "streaming";
+  const clearanceOk = Boolean(visitorPersona);
+
+  useEffect(() => {
+    if (clearanceOk) {
+      return;
+    }
+
+    if (prefersReducedMotion) {
+      setBootLineText("");
+      setPhase1BootDone(true);
+      return;
+    }
+
+    let cancelled = false;
+    const timeouts: ReturnType<typeof setTimeout>[] = [];
+
+    const sch = (fn: () => void, ms: number) => {
+      timeouts.push(
+        setTimeout(() => {
+          if (!cancelled) {
+            fn();
+          }
+        }, ms),
+      );
+    };
+
+    const setLine = (s: string) => {
+      if (!cancelled) {
+        setBootLineText(s);
+      }
+    };
+
+    function typeIn(line: string, done: () => void) {
+      let pos = 0;
+      const delay = bootCharMs(line);
+      function step() {
+        if (cancelled) {
+          return;
+        }
+        if (pos > line.length) {
+          done();
+          return;
+        }
+        setLine(line.slice(0, pos));
+        pos += 1;
+        sch(step, delay);
+      }
+      step();
+    }
+
+    function runSegment(i: number) {
+      if (cancelled) {
+        return;
+      }
+      const line = PHASE1_LINES[i];
+      const isLast = i === PHASE1_LINES.length - 1;
+
+      typeIn(line, () => {
+        if (cancelled) {
+          return;
+        }
+        sch(() => {
+          if (cancelled) {
+            return;
+          }
+          setLine("");
+          if (isLast) {
+            setPhase1BootDone(true);
+          } else {
+            runSegment(i + 1);
+          }
+        }, bootPauseMs(line));
+      });
+    }
+
+    setBootLineText("");
+    setPhase1BootDone(false);
+    runSegment(0);
+
+    return () => {
+      cancelled = true;
+      for (const t of timeouts) {
+        clearTimeout(t);
+      }
+    };
+  }, [clearanceOk, prefersReducedMotion]);
+
+  const shellTitle = useMemo(
+    () =>
+      `MODULE: CHAT_AI_V2.4 | OPERATOR: ${visitorPersona ?? "CREW"} | ENCRYPTION: AES-256`,
+    [visitorPersona],
+  );
+
+  const selectPersonaChip = useCallback((id: (typeof PERSONA_CHIPS)[number]["id"]) => {
+    if (id === "UNKNOWN") {
+      setVisitorPersona(null);
+      setUnknownRolePending(true);
+      setUnknownRoleDraft("");
+      return;
+    }
+    setUnknownRolePending(false);
+    setUnknownRoleDraft("");
+    setVisitorPersona(id);
+  }, []);
+
+  const confirmUnknownRole = useCallback(() => {
+    const role = unknownRoleDraft.trim();
+    if (!role) {
+      return;
+    }
+    setVisitorPersona(role.toUpperCase());
+    setUnknownRolePending(false);
+    setUnknownRoleDraft("");
+  }, [unknownRoleDraft]);
 
   const onInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setDraft(event.target.value);
@@ -99,12 +298,12 @@ export default function AiChatPage() {
 
   const submit = useCallback(async () => {
     const text = draft.trim();
-    if (!text || busy) {
+    if (!text || busy || !visitorPersona) {
       return;
     }
     setDraft("");
     await sendMessage({ text });
-  }, [busy, draft, sendMessage]);
+  }, [busy, draft, sendMessage, visitorPersona]);
 
   const onSubmitForm = useCallback(
     async (e: React.FormEvent) => {
@@ -116,125 +315,212 @@ export default function AiChatPage() {
 
   const cursorClass = busy ? "cursor-processing" : isTyping ? "cursor-typing" : "cursor-idle";
 
+  const inputPlaceholderText = clearanceOk
+    ? "ENTER QUERY ABOUT NILESH..."
+    : "AWAITING CLEARANCE PROFILE...";
+
   return (
     <SevastolinkShell
-      title="MODULE: CHAT_AI_V2.4 | OPERATOR: CREW | ENCRYPTION: AES-256"
+      title={shellTitle}
       ariaLive="polite"
       ariaRelevant="additions text"
     >
-              <div className="seva-chat-scroll">
-                {messages.length === 0 ? (
-                  <div className="seva-cli-intro">
-                    <div className="seva-cli-system-line">
-                      [SYS] NILESH.AI ONLINE — Connection established.
-                    </div>
-                    <div className="seva-cli-system-line">
-                      [INFO] You are now accessing Nilesh Suvarna&apos;s personal portfolio interface.
-                    </div>
-                    <div className="seva-cli-system-line">
-                      [INFO] Query projects, experience, skills, or contact to begin.
-                    </div>
-                    <div className="seva-cli-system-line">
-                      [SYS] TERMINAL IDLE. Enter a query to inspect Nilesh&apos;s portfolio data.
-                    </div>
-                    <div className="seva-cli-system-line">
-                      [ACTIVE] AVAILABLE MACROS:
-                    </div>
-                    <div className="seva-cli-command-grid">
-                      {STARTER_COMMANDS.map(({ command, prompt }) => (
-                        <button
-                          key={command}
-                          type="button"
-                          className="seva-cli-command-button"
-                          disabled={busy}
-                          onClick={() => {
-                            void sendMessage({ text: prompt });
-                          }}
-                        >
-                          <span className="seva-cli-command-prefix">$</span>
-                          {command}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                <ul className="seva-cli-transcript">
-                  {messages.map((m) => {
-                    const msgTime = time;
-                    
-                    return (
-                      <li
-                        key={m.id}
-                        className={`seva-cli-entry ${m.role === "user" ? "user" : "assistant"}`}
-                      >
-                        {m.role === "user" ? (
-                          <div className="seva-cli-command-line">
-                            <span className="seva-cli-prompt">
-                              CREW@NILESH.AI:~$
-                            </span>
-                            <span className="seva-cli-command">
-                              {getMessageText(m)}
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="seva-cli-output-meta">
-                              [{msgTime}] NILESH_AI OUTPUT_STREAM
-                            </div>
-                            <pre className="seva-cli-output"><TypewriterMessage content={getMessageText(m)} /></pre>
-                          </>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-
-                {busy ? (
-                  <div className="seva-cli-status-line">
-                    <span>[SYS]</span>
-                    <span>PROCESSING QUERY</span>
-                    <div className="seva-typing-dots">
-                      <div className="seva-dot" />
-                      <div className="seva-dot" />
-                      <div className="seva-dot" />
-                    </div>
-                  </div>
-                ) : null}
-
-                {error ? (
-                  <div className="seva-cli-error">[ERR] {error.message}</div>
-                ) : null}
-
-                <form className="seva-input-container" onSubmit={onSubmitForm}>
-                  <span className="seva-input-prefix">CREW@NILESH.AI:~$</span>
-                  <div className="seva-input-field">
-                    <div className="seva-input-display">
-                      {draft}<span className={cursorClass}></span>
-                    </div>
-                    <input
-                      id="chat-input"
-                      name="message"
-                      className="seva-input"
-                      style={{ color: 'transparent', caretColor: 'transparent' }}
-                      value={draft}
-                      onChange={onInput}
-                      disabled={busy}
-                      autoComplete="off"
-                      spellCheck={false}
-                    />
-                  </div>
-                  {busy ? (
-                    <button
-                      type="button"
-                      className="seva-inline-abort"
-                      onClick={() => stop()}
+      <div className="seva-chat-panel-column">
+        <div
+          className={`seva-chat-scroll${messages.length === 0 && !clearanceOk ? " seva-chat-scroll--boot" : ""}`}
+        >
+          {messages.length === 0 && !clearanceOk ? (
+            <div className="seva-boot-centered-wrap">
+              {prefersReducedMotion ? (
+                <div className="seva-cli-boot-static-lines">
+                  {PHASE1_LINES.map((line, idx) => (
+                    <div
+                      key={`boot-line-${idx}`}
+                      className="seva-cli-system-line"
                     >
-                      [ABORT]
-                    </button>
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              ) : !phase1BootDone ? (
+                <div
+                  className="seva-cli-system-line seva-ephemeral-boot-line"
+                  aria-live="polite"
+                >
+                  {bootLineText}
+                  {bootLineText ? <span className="seva-cursor" /> : null}
+                </div>
+              ) : null}
+              {(phase1BootDone || prefersReducedMotion) ? (
+                <>
+                  <div className="seva-persona-chip-row">
+                    {PERSONA_CHIPS.map(({ id, label }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className="seva-persona-chip"
+                        disabled={busy}
+                        onClick={() => selectPersonaChip(id)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  {unknownRolePending ? (
+                    <div className="seva-unknown-role-block">
+                      <div className="seva-cli-system-line">[SYS] ENTER YOUR ROLE:</div>
+                      <input
+                        className="seva-unknown-role-input"
+                        value={unknownRoleDraft}
+                        onChange={(e) => setUnknownRoleDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            confirmUnknownRole();
+                          }
+                        }}
+                        placeholder="TYPE ROLE, THEN ENTER"
+                        disabled={busy}
+                        aria-label="Enter your role"
+                        autoComplete="off"
+                      />
+                    </div>
                   ) : null}
-                </form>
+                </>
+              ) : null}
+            </div>
+          ) : null}
+
+          {messages.length === 0 && clearanceOk ? (
+            <div className="seva-cli-intro">
+              <div
+                className="seva-cli-system-line"
+                style={{
+                  opacity: 0,
+                  animation: "boot-appear 0.2s ease forwards",
+                }}
+              >
+                [AUTH] CLEARANCE GRANTED → {visitorPersona}. SESSION PERSONALIZED.
               </div>
+              <div
+                className="seva-cli-system-line"
+                style={{
+                  opacity: 0,
+                  animation: "boot-appear 0.2s ease forwards",
+                }}
+              >
+                [SYS] TERMINAL READY. ENTER QUERY OR SELECT MACRO.
+              </div>
+              <div className="seva-cli-command-grid">
+                {STARTER_COMMANDS.map(({ command }) => (
+                  <button
+                    key={command}
+                    type="button"
+                    className="seva-cli-command-button"
+                    disabled={busy || !clearanceOk}
+                    onClick={() => {
+                      if (busy || !visitorPersona) return;
+                      setDraft(command);
+                      void (async () => {
+                        await sendMessage({ text: command });
+                        setDraft("");
+                      })();
+                    }}
+                  >
+                    <span className="seva-cli-command-prefix">$</span>
+                    {command}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {messages.length > 0 ? (
+            <ul className="seva-cli-transcript">
+              {messages.map((m) => {
+                const msgTime = time;
+
+                return (
+                  <li
+                    key={m.id}
+                    className={`seva-cli-entry ${m.role === "user" ? "user" : "assistant"}`}
+                  >
+                    {m.role === "user" ? (
+                      <div className="seva-cli-command-line">
+                        <span className="seva-cli-prompt">{CLI_PROMPT}</span>
+                        <span className="seva-cli-command">
+                          {getMessageText(m)}
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="seva-cli-output-meta">
+                          [{msgTime}] NILESH_AI OUTPUT_STREAM
+                        </div>
+                        <pre className="seva-cli-output">
+                          <TypewriterMessage content={getMessageText(m)} />
+                        </pre>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+
+          {busy ? (
+            <div className="seva-cli-status-line">
+              <span>[SYS]</span>
+              <span>PROCESSING QUERY</span>
+              <div className="seva-typing-dots">
+                <div className="seva-dot" />
+                <div className="seva-dot" />
+                <div className="seva-dot" />
+              </div>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="seva-cli-error">[ERR] {error.message}</div>
+          ) : null}
+        </div>
+
+        <form
+          className="seva-input-container seva-chat-input-pinned"
+          onSubmit={onSubmitForm}
+        >
+          <span className="seva-input-prefix">{CLI_PROMPT}</span>
+          <div className="seva-input-field">
+            <div className="seva-input-display">
+              {draft || (
+                <span className="seva-input-placeholder">{inputPlaceholderText}</span>
+              )}
+              <span className={cursorClass}></span>
+            </div>
+            <input
+              id="chat-input"
+              name="message"
+              className="seva-input"
+              style={{ color: "transparent", caretColor: "transparent" }}
+              value={draft}
+              onChange={onInput}
+              disabled={busy || !clearanceOk}
+              autoComplete="off"
+              spellCheck={false}
+              aria-label="Chat input"
+            />
+          </div>
+          {busy ? (
+            <button
+              type="button"
+              className="seva-inline-abort"
+              onClick={() => stop()}
+            >
+              [ABORT]
+            </button>
+          ) : null}
+        </form>
+      </div>
     </SevastolinkShell>
   );
 }

@@ -377,6 +377,18 @@ body {
   max-width: 100%;
 }
 
+/* Info line between title chip and chat panel */
+.seva-module-info {
+  margin-left: 2rem;
+  margin-bottom: 0.6rem;
+  flex-shrink: 0;
+  color: var(--phosphor-dim);
+  font-size: 0.82rem;
+  letter-spacing: 0.1em;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
 /* Chat panel — green bordered box with thick top strip */
 .seva-chat-area {
   flex: 1 1 auto;
@@ -394,12 +406,79 @@ body {
     inset 0 0 24px rgba(0, 255, 65, 0.04);
 }
 
+/* Column: scrollable transcript + input pinned to bottom of panel */
+.seva-chat-panel-column {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .seva-chat-scroll {
   flex: 1 1 auto;
   min-height: 0;
   height: 100%;
   overflow-y: auto;
   padding: 1.5rem 1.25rem;
+}
+
+.seva-chat-scroll--boot {
+  display: flex;
+  flex-direction: column;
+}
+
+.seva-boot-centered-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem 3rem;
+  transform: translateY(-6vh);
+  min-height: min(70dvh, 32rem);
+  box-sizing: border-box;
+}
+
+.seva-cli-boot-static-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  max-width: 42rem;
+  width: 100%;
+}
+
+.seva-ephemeral-boot-line {
+  text-align: center;
+  max-width: 42rem;
+  width: 100%;
+  min-height: 1.45em;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.seva-chat-input-pinned {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding: 0.85rem 1.25rem 1.25rem;
+  border-top: 1px solid var(--border-bright);
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seva-cursor {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  .cursor-idle,
+  .cursor-processing {
+    animation: none !important;
+    opacity: 1;
+  }
 }
 
 /* CLI communication model */
@@ -420,11 +499,77 @@ body {
   word-break: break-word;
 }
 
+
 .seva-cli-command-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.35rem;
+}
+
+.seva-persona-chip-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.seva-persona-chip {
+  flex: 0 0 auto;
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  color: var(--phosphor);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    box-shadow 120ms ease,
+    color 120ms ease;
+}
+
+.seva-persona-chip:hover:not(:disabled) {
+  box-shadow: 0 0 10px var(--phosphor-glow);
+}
+
+.seva-persona-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.seva-unknown-role-block {
+  margin-top: 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.seva-unknown-role-input {
+  max-width: 28rem;
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  color: var(--phosphor);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  padding: 0.45rem 0.65rem;
+  outline: none;
+  transition: box-shadow 120ms ease;
+}
+
+.seva-unknown-role-input:focus {
+  box-shadow: 0 0 8px var(--phosphor-glow);
+}
+
+.seva-unknown-role-input::placeholder {
+  color: var(--phosphor-faint);
 }
 
 .seva-cli-command-button {
@@ -867,6 +1012,17 @@ body {
   color: var(--phosphor-faint);
 }
 
+.seva-input-placeholder {
+  color: var(--phosphor-faint);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
 .seva-input:disabled {
   opacity: 0.5;
 }
@@ -898,7 +1054,21 @@ body {
   font-size: 0.85rem;
 }
 
+/* ── DESKTOP: toggle + crumb are hidden; header is transparent wrapper ─ */
+.seva-sidebar-header {
+  display: contents; /* no extra box on desktop — children behave as direct sidebar children */
+}
+
+.seva-sidebar-crumb {
+  display: none;
+}
+
+.seva-menu-toggle {
+  display: none;
+}
+
 @media (max-width: 1000px) {
+  /* Header */
   .seva-header {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -926,35 +1096,107 @@ body {
     gap: 0.5rem 1rem;
   }
 
+  /* Body stacks vertically */
   .seva-body {
     flex-direction: column;
   }
 
+  /* Sidebar becomes a compact top bar; expands in-flow (accordion) when menu opens */
   .seva-sidebar {
-    width: min(900px, 100%);
+    width: 100%;
     flex: 0 0 auto;
-    min-height: auto;
-    max-height: 34vh;
-    padding: 1rem;
-    overflow-x: hidden;
+    min-height: 0;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border-bright);
+    background: var(--bg);
+  }
+
+  /* Header row: FOLDERS label + current page crumb + toggle button */
+  .seva-sidebar-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    margin-bottom: 0;
   }
 
   .seva-sidebar-section {
-    margin-bottom: 0.75rem;
+    margin-bottom: 0;
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    color: var(--phosphor-dim);
   }
 
-  .seva-sidebar-nav {
+  /* Current active section label shown between FOLDERS and the toggle */
+  .seva-sidebar-crumb {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--phosphor);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* [MENU] / [CLOSE] toggle button */
+  .seva-menu-toggle {
     display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid var(--phosphor);
+    background: transparent;
+    color: var(--phosphor);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.75rem;
+    cursor: pointer;
+    min-width: 44px;
+    min-height: 44px;
+    transition: background 120ms ease, color 120ms ease;
   }
 
+  .seva-menu-toggle:hover,
+  .seva-menu-toggle[aria-expanded="true"] {
+    background: var(--phosphor-faint);
+  }
+
+  /* Nav: hidden by default, shown as in-flow accordion when open */
+  .seva-sidebar-nav {
+    display: none;
+    flex-direction: column;
+    gap: 0;
+    padding: 0 1rem 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .seva-sidebar-nav.open {
+    display: flex;
+  }
+
+  /* Nav items: full-width stacked rows */
   .seva-sidebar-item {
-    flex: 0 1 auto;
-    padding: 0.75rem 0.9rem;
-    font-size: clamp(0.65rem, 2.5vw, 0.875rem);
-    letter-spacing: 0.08em;
+    width: 100%;
+    flex: none;
+    padding: 0.7rem 1rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .seva-sidebar-item:last-child {
+    border-bottom: none;
   }
 
   .seva-sidebar-item.active {
@@ -970,18 +1212,24 @@ body {
   }
 
   .seva-tab-label {
-    padding: 0.75rem 0.9rem;
-    font-size: clamp(0.65rem, 2.5vw, 0.875rem);
-    letter-spacing: 0.08em;
+    padding: 0.7rem 1rem;
+    font-size: 0.875rem;
+    letter-spacing: 0.1em;
   }
 
+  /* Main area */
   .seva-main {
     align-items: center;
     padding: 0 1rem 1rem;
+    overflow: hidden;
+    min-height: 0;
+    flex: 1 1 auto;
   }
 
   .seva-title-chip,
-  .seva-chat-area {
+  .seva-module-info,
+  .seva-chat-area,
+  .seva-chat-panel-column {
     width: min(900px, 100%);
     margin-left: 0;
     box-sizing: border-box;
@@ -1016,6 +1264,8 @@ body {
   .seva-input-container,
   .seva-input,
   .seva-input-display,
+  .seva-input-placeholder,
+  .seva-module-info,
   .seva-inline-abort {
     font-size: clamp(0.65rem, 2.5vw, 0.875rem);
   }
@@ -1046,15 +1296,38 @@ body {
   }
 
   .seva-input-container {
-    gap: 0.45rem;
+    gap: 0.35rem;
+    flex-wrap: nowrap;
   }
 
   .seva-input-prefix {
     letter-spacing: 0.02em;
+    font-size: clamp(0.6rem, 2.2vw, 0.8rem);
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 45%;
+  }
+
+  .seva-input-field {
+    min-width: 0;
+    flex: 1 1 0%;
   }
 
   .seva-inline-abort {
     padding-inline: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .seva-cli-command-grid {
+    gap: 0.5rem;
+  }
+
+  .seva-cli-command-button {
+    font-size: clamp(0.6rem, 2.2vw, 0.8rem);
+    padding: 0.45rem 0.65rem;
   }
 }
 
