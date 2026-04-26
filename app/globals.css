@@ -414,6 +414,12 @@ body {
   padding: 1.5rem 1.25rem;
 }
 
+/* Observed for ResizeObserver — grows with transcript + typewriter without changing outer box size */
+.seva-chat-scroll-inner {
+  display: block;
+  min-height: min-content;
+}
+
 /* Pre-clearance boot + persona: top-left, single column */
 .seva-boot-intro-wrap {
   display: flex;

@@ -176,6 +176,8 @@ export default function AiChatPage() {
     transport,
   });
 
+  const busy = status === "submitted" || status === "streaming";
+
   const [draft, setDraft] = useState("");
   /** Desktop: lines stay visible as the boot sequence advances. */
   const [bootCompletedLines, setBootCompletedLines] = useState<string[]>([]);
@@ -202,14 +204,27 @@ export default function AiChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const chatScrollContentRef = useRef<HTMLDivElement>(null);
 
-  const scrollChatToBottom = useCallback(() => {
+  /**
+   * While the model is responding, keep the tail in view. Otherwise only scroll if the user
+   * is already near the bottom (so typewriter/stream growth does not require manual scrolling).
+   */
+  const applyScrollIfStuckToBottom = useCallback(() => {
     const el = chatScrollRef.current;
     if (!el) {
       return;
     }
-    el.scrollTop = el.scrollHeight;
-  }, []);
+    if (busy && messages.length > 0) {
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    const thresholdPx = 140;
+    const dist = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (dist <= thresholdPx) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [busy, messages.length]);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
@@ -222,13 +237,12 @@ export default function AiChatPage() {
     };
   }, []);
 
-  const busy = status === "submitted" || status === "streaming";
   const clearanceOk = Boolean(visitorPersona);
 
   useLayoutEffect(() => {
-    scrollChatToBottom();
+    applyScrollIfStuckToBottom();
   }, [
-    scrollChatToBottom,
+    applyScrollIfStuckToBottom,
     messages,
     status,
     clearanceOk,
@@ -245,6 +259,22 @@ export default function AiChatPage() {
     error,
     draft,
   ]);
+
+  useEffect(() => {
+    const scrollEl = chatScrollRef.current;
+    const inner = chatScrollContentRef.current;
+    if (!scrollEl || !inner) {
+      return;
+    }
+
+    const ro = new ResizeObserver(() => {
+      requestAnimationFrame(() => {
+        applyScrollIfStuckToBottom();
+      });
+    });
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [applyScrollIfStuckToBottom]);
 
   useEffect(() => {
     if (!clearanceOk) {
@@ -600,6 +630,7 @@ export default function AiChatPage() {
       ariaRelevant="additions text"
     >
       <div ref={chatScrollRef} className="seva-chat-scroll">
+        <div ref={chatScrollContentRef} className="seva-chat-scroll-inner">
         {messages.length === 0 ? (
           <>
             <div className="seva-boot-intro-wrap">
@@ -811,6 +842,7 @@ export default function AiChatPage() {
             ) : null}
           </form>
         ) : null}
+        </div>
       </div>
     </SevastolinkShell>
   );
