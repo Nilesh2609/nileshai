@@ -590,38 +590,8 @@ export default function AiChatPage() {
     !clearanceOk && isMobileBoot && !prefersReducedMotion && !phase1BootDone;
   const showDesktopBootCumulative =
     !clearanceOk && !isMobileBoot && !prefersReducedMotion;
-  const showPersonaPicker = phase1BootDone || prefersReducedMotion;
-
-  const personaChipRow = useMemo(() => {
-    if (!showPersonaPicker) {
-      return null;
-    }
-    return (
-      <div
-        className="seva-clearance-strip"
-        role="group"
-        aria-label="Clearance profile"
-      >
-        {messages.length > 0 ? (
-          <div className="seva-clearance-strip-label">[SYS] CLEARANCE PROFILE</div>
-        ) : null}
-        <div className="seva-persona-chip-row">
-          {PERSONA_CHIPS.map(({ id, label }) => (
-            <button
-              key={id}
-              type="button"
-              className={`seva-persona-chip${visitorPersona === id ? " seva-persona-chip--active" : ""}`}
-              disabled={busy}
-              aria-pressed={visitorPersona === id}
-              onClick={() => selectPersonaChip(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }, [showPersonaPicker, messages.length, busy, visitorPersona, selectPersonaChip]);
+  const showPersonaPicker =
+    !clearanceOk && (phase1BootDone || prefersReducedMotion);
 
   return (
     <SevastolinkShell
@@ -629,7 +599,6 @@ export default function AiChatPage() {
       ariaLive="polite"
       ariaRelevant="additions text"
     >
-      <>
       <div ref={chatScrollRef} className="seva-chat-scroll">
         {messages.length === 0 ? (
           <>
@@ -686,10 +655,24 @@ export default function AiChatPage() {
                       ) : null}
                     </div>
                   ) : null}
+                  {showPersonaPicker ? (
+                    <div className="seva-persona-chip-row">
+                      {PERSONA_CHIPS.map(({ id, label }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className="seva-persona-chip"
+                          disabled={busy}
+                          onClick={() => selectPersonaChip(id)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </>
               )}
             </div>
-            {personaChipRow}
             {clearanceOk ? (
               <div className="seva-cli-intro seva-cli-intro--tl">
                 <div className="seva-cli-boot-static-lines" aria-live="polite">
@@ -746,39 +729,36 @@ export default function AiChatPage() {
         ) : null}
 
           {messages.length > 0 ? (
-            <>
-              {personaChipRow}
-              <ul className="seva-cli-transcript">
-                {messages.map((m) => {
-                  const msgTime = time;
+            <ul className="seva-cli-transcript">
+              {messages.map((m) => {
+                const msgTime = time;
 
-                  return (
-                    <li
-                      key={m.id}
-                      className={`seva-cli-entry ${m.role === "user" ? "user" : "assistant"}`}
-                    >
-                      {m.role === "user" ? (
-                        <div className="seva-cli-command-line">
-                          <span className="seva-cli-prompt">{CLI_PROMPT}</span>
-                          <span className="seva-cli-command">
-                            {getMessageText(m)}
-                          </span>
+                return (
+                  <li
+                    key={m.id}
+                    className={`seva-cli-entry ${m.role === "user" ? "user" : "assistant"}`}
+                  >
+                    {m.role === "user" ? (
+                      <div className="seva-cli-command-line">
+                        <span className="seva-cli-prompt">{CLI_PROMPT}</span>
+                        <span className="seva-cli-command">
+                          {getMessageText(m)}
+                        </span>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="seva-cli-output-meta">
+                          [{msgTime}] NILESH_AI OUTPUT_STREAM
                         </div>
-                      ) : (
-                        <>
-                          <div className="seva-cli-output-meta">
-                            [{msgTime}] NILESH_AI OUTPUT_STREAM
-                          </div>
-                          <pre className="seva-cli-output">
-                            <TypewriterMessage content={getMessageText(m)} />
-                          </pre>
-                        </>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
+                        <pre className="seva-cli-output">
+                          <TypewriterMessage content={getMessageText(m)} />
+                        </pre>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           ) : null}
 
           {busy ? (
@@ -796,43 +776,42 @@ export default function AiChatPage() {
           {error ? (
             <div className="seva-cli-error">[ERR] {error.message}</div>
           ) : null}
-      </div>
 
-      {clearanceOk ? (
-        <form className="seva-input-container" onSubmit={onSubmitForm}>
-          <span className="seva-input-prefix">{CLI_PROMPT}</span>
-          <div className="seva-input-field">
-            <div className="seva-input-display">
-              {draft || (
-                <span className="seva-input-placeholder">{inputPlaceholderText}</span>
-              )}
-              <span className={cursorClass}></span>
+        {clearanceOk ? (
+          <form className="seva-input-container" onSubmit={onSubmitForm}>
+            <span className="seva-input-prefix">{CLI_PROMPT}</span>
+            <div className="seva-input-field">
+              <div className="seva-input-display">
+                {draft || (
+                  <span className="seva-input-placeholder">{inputPlaceholderText}</span>
+                )}
+                <span className={cursorClass}></span>
+              </div>
+              <input
+                id="chat-input"
+                name="message"
+                className="seva-input"
+                style={{ color: "transparent", caretColor: "transparent" }}
+                value={draft}
+                onChange={onInput}
+                disabled={busy}
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Chat input"
+              />
             </div>
-            <input
-              id="chat-input"
-              name="message"
-              className="seva-input"
-              style={{ color: "transparent", caretColor: "transparent" }}
-              value={draft}
-              onChange={onInput}
-              disabled={busy}
-              autoComplete="off"
-              spellCheck={false}
-              aria-label="Chat input"
-            />
-          </div>
-          {busy ? (
-            <button
-              type="button"
-              className="seva-inline-abort"
-              onClick={() => stop()}
-            >
-              [ABORT]
-            </button>
-          ) : null}
-        </form>
-      ) : null}
-      </>
+            {busy ? (
+              <button
+                type="button"
+                className="seva-inline-abort"
+                onClick={() => stop()}
+              >
+                [ABORT]
+              </button>
+            ) : null}
+          </form>
+        ) : null}
+      </div>
     </SevastolinkShell>
   );
 }
