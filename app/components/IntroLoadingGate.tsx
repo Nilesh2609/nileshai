@@ -90,6 +90,8 @@ export function IntroLoadingGate({ children }: Props) {
   );
 
   const showReady = bootLines >= TOTAL_BOOT_STEPS;
+  /** Reveal app as soon as overlay fades — do not keep `invisible` during fade or the screen goes blank. */
+  const hideAppUnderOverlay = overlayMounted && !fadeOut;
 
   const renderLine = (line: string, idx: number, offset: number) => {
     const n = idx + offset;
@@ -110,9 +112,11 @@ export function IntroLoadingGate({ children }: Props) {
   return (
     <>
       <div
-        className={overlayMounted ? "invisible h-dvh flex flex-col" : "h-dvh flex flex-col"}
-        aria-hidden={overlayMounted}
-        inert={overlayMounted ? true : undefined}
+        className={
+          hideAppUnderOverlay ? "invisible h-dvh flex flex-col" : "h-dvh flex flex-col"
+        }
+        aria-hidden={hideAppUnderOverlay}
+        inert={hideAppUnderOverlay ? true : undefined}
       >
         {children}
       </div>

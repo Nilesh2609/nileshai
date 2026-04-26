@@ -200,7 +200,8 @@ export default function AiChatPage() {
     getMobileBootSnapshot,
     getMobileBootServerSnapshot,
   );
-  const [time, setTime] = useState(formatTime(new Date()));
+  /** Match server first paint; real clock only after mount (avoids hydration mismatch). */
+  const [time, setTime] = useState<string | null>(null);
   const [isTyping, setIsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -227,7 +228,9 @@ export default function AiChatPage() {
   }, [busy, messages.length]);
 
   useEffect(() => {
-    const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
+    const tick = () => setTime(formatTime(new Date()));
+    tick();
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -633,18 +636,70 @@ export default function AiChatPage() {
         <div ref={chatScrollContentRef} className="seva-chat-scroll-inner">
         {messages.length === 0 ? (
           <>
-            <div className="seva-boot-intro-wrap">
+            <div
+              className={`seva-boot-intro-wrap${clearanceOk ? " seva-boot-intro-wrap--post-clearance" : ""}`}
+            >
               {clearanceOk ? (
-                <div className="seva-cli-boot-static-lines">
-                  {BOOT_LINES_BEFORE_CLEARANCE.map((line, idx) => (
-                    <div
-                      key={`boot-persist-${idx}`}
-                      className="seva-cli-system-line seva-ephemeral-boot-line"
-                    >
-                      {line}
+                <>
+                  <div className="seva-cli-boot-static-lines">
+                    {BOOT_LINES_BEFORE_CLEARANCE.map((line, idx) => (
+                      <div
+                        key={`boot-persist-${idx}`}
+                        className="seva-cli-system-line seva-ephemeral-boot-line"
+                      >
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="seva-cli-boot-static-lines" aria-live="polite">
+                    {phase2CompletedLines.map((line, idx) => (
+                      <div
+                        key={`phase2-done-${idx}`}
+                        className="seva-cli-system-line seva-ephemeral-boot-line"
+                      >
+                        {line}
+                      </div>
+                    ))}
+                    {!prefersReducedMotion && isMobileBoot && phase2MobileLineText ? (
+                      <div className="seva-cli-system-line seva-ephemeral-boot-line">
+                        {phase2MobileLineText}
+                        <span className="seva-cursor" />
+                      </div>
+                    ) : null}
+                    {!prefersReducedMotion &&
+                    !isMobileBoot &&
+                    !phase2BootDone &&
+                    phase2ActiveLine.length > 0 ? (
+                      <div className="seva-cli-system-line seva-ephemeral-boot-line">
+                        {phase2ActiveLine}
+                        <span className="seva-cursor" />
+                      </div>
+                    ) : null}
+                  </div>
+                  {phase2BootDone ? (
+                    <div className="seva-cli-command-grid">
+                      {STARTER_COMMANDS.map(({ command }) => (
+                        <button
+                          key={command}
+                          type="button"
+                          className="seva-cli-command-button"
+                          disabled={busy}
+                          onClick={() => {
+                            if (busy || !visitorPersona) return;
+                            setDraft(command);
+                            void (async () => {
+                              await sendMessage({ text: command });
+                              setDraft("");
+                            })();
+                          }}
+                        >
+                          <span className="seva-cli-command-prefix">$</span>
+                          {command}
+                        </button>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  ) : null}
+                </>
               ) : (
                 <>
                   {showBootStaticLines ? (
@@ -704,65 +759,13 @@ export default function AiChatPage() {
                 </>
               )}
             </div>
-            {clearanceOk ? (
-              <div className="seva-cli-intro seva-cli-intro--tl">
-                <div className="seva-cli-boot-static-lines" aria-live="polite">
-                  {phase2CompletedLines.map((line, idx) => (
-                    <div
-                      key={`phase2-done-${idx}`}
-                      className="seva-cli-system-line seva-ephemeral-boot-line"
-                    >
-                      {line}
-                    </div>
-                  ))}
-                  {!prefersReducedMotion && isMobileBoot && phase2MobileLineText ? (
-                    <div className="seva-cli-system-line seva-ephemeral-boot-line">
-                      {phase2MobileLineText}
-                      <span className="seva-cursor" />
-                    </div>
-                  ) : null}
-                  {!prefersReducedMotion &&
-                  !isMobileBoot &&
-                  !phase2BootDone &&
-                  phase2ActiveLine.length > 0 ? (
-                    <div className="seva-cli-system-line seva-ephemeral-boot-line">
-                      {phase2ActiveLine}
-                      <span className="seva-cursor" />
-                    </div>
-                  ) : null}
-                </div>
-                {phase2BootDone ? (
-                  <div className="seva-cli-command-grid">
-                    {STARTER_COMMANDS.map(({ command }) => (
-                      <button
-                        key={command}
-                        type="button"
-                        className="seva-cli-command-button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (busy || !visitorPersona) return;
-                          setDraft(command);
-                          void (async () => {
-                            await sendMessage({ text: command });
-                            setDraft("");
-                          })();
-                        }}
-                      >
-                        <span className="seva-cli-command-prefix">$</span>
-                        {command}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
           </>
         ) : null}
 
           {messages.length > 0 ? (
             <ul className="seva-cli-transcript">
               {messages.map((m) => {
-                const msgTime = time;
+                const msgTime = time ?? "--:--:--";
 
                 return (
                   <li

@@ -37,28 +37,31 @@ export function SevastolinkShell({
   infoLine,
 }: SevastolinkShellProps) {
   const pathname = usePathname();
-  const [time, setTime] = useState(formatTime(new Date()));
+  /** Avoid SSR/client clock mismatch (hydration errors in dev). */
+  const [time, setTime] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setTime(formatTime(new Date())), 1000);
+    const tick = () => setTime(formatTime(new Date()));
+    tick();
+    const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  // Close menu when clicking outside the sidebar
+  // Close menu when clicking outside the sidebar (menu control lives in header on mobile)
   useEffect(() => {
     if (!menuOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
-      if (sidebarRef.current && !sidebarRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
+      const t = e.target as Node;
+      if (sidebarRef.current?.contains(t)) return;
+      if (menuToggleRef.current?.contains(t)) return;
+      setMenuOpen(false);
     };
     document.addEventListener("pointerdown", handlePointerDown);
     return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [menuOpen]);
-
-  const activeLabel = NAV_ITEMS.find((item) => item.href === pathname)?.label ?? "";
 
   return (
     <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
@@ -93,27 +96,24 @@ export function SevastolinkShell({
               ONLINE
             </div>
             <div>SESSION: ACTIVE</div>
-            <div>{time}</div>
+            <div>{time ?? "--:--:--"}</div>
+            <button
+              ref={menuToggleRef}
+              type="button"
+              className="seva-menu-toggle seva-menu-toggle--header"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-expanded={menuOpen}
+              aria-label="Toggle navigation menu"
+            >
+              {menuOpen ? "[CLOSE]" : "[MENU]"}
+            </button>
           </div>
         </header>
 
         <div className="seva-body">
           <aside className="seva-sidebar" ref={sidebarRef}>
-            {/* Mobile compact bar: label + current section + toggle */}
-            <div className="seva-sidebar-header">
+            <div className="seva-sidebar-folders-label">
               <div className="seva-sidebar-section">FOLDERS</div>
-              {activeLabel ? (
-                <span className="seva-sidebar-crumb">&gt; {activeLabel}</span>
-              ) : null}
-              <button
-                className="seva-menu-toggle"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-expanded={menuOpen}
-                aria-label="Toggle navigation menu"
-                type="button"
-              >
-                {menuOpen ? "[CLOSE]" : "[MENU]"}
-              </button>
             </div>
 
             <div className={`seva-sidebar-nav${menuOpen ? " open" : ""}`}>
