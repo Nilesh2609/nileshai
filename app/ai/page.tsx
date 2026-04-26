@@ -7,9 +7,11 @@ import {
   useMemo,
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   useSyncExternalStore,
 } from "react";
+import { SevastolinkShell } from "../components/SevastolinkShell";
 
 function subscribeReducedMotion(onStoreChange: () => void) {
   if (typeof window === "undefined") {
@@ -30,7 +32,29 @@ function getReducedMotionSnapshot() {
 function getReducedMotionServerSnapshot() {
   return false;
 }
-import { SevastolinkShell } from "../components/SevastolinkShell";
+
+/** Sequential boot typing only on small viewports; desktop shows all lines at once. */
+const MOBILE_BOOT_MQ = "(max-width: 767px)";
+
+function subscribeMobileBoot(onStoreChange: () => void) {
+  if (typeof window === "undefined") {
+    return () => {};
+  }
+  const mq = window.matchMedia(MOBILE_BOOT_MQ);
+  mq.addEventListener("change", onStoreChange);
+  return () => mq.removeEventListener("change", onStoreChange);
+}
+
+function getMobileBootSnapshot() {
+  if (typeof window === "undefined") {
+    return false;
+  }
+  return window.matchMedia(MOBILE_BOOT_MQ).matches;
+}
+
+function getMobileBootServerSnapshot() {
+  return false;
+}
 
 const PERSONA_CHIPS = [
   { id: "RECRUITER", label: "[ RECRUITER ]" },
@@ -53,9 +77,8 @@ function bootCharMs(line: string): number {
   return line.length < 30 ? 40 : 30;
 }
 
-function bootPauseMs(line: string): number {
-  return line.length < 30 ? 500 : 700;
-}
+/** Pause after each boot line finishes (typing complete) before the next line. */
+const BOOT_LINE_PAUSE_MS = 1000;
 
 const CLI_PROMPT = "CREW@NILESH.AI:~$";
 
@@ -116,8 +139,6 @@ function TypewriterMessage({ content }: { content: string }) {
 
 export default function AiChatPage() {
   const [visitorPersona, setVisitorPersona] = useState<string | null>(null);
-  const [unknownRolePending, setUnknownRolePending] = useState(false);
-  const [unknownRoleDraft, setUnknownRoleDraft] = useState("");
   const visitorPersonaRef = useRef<string | null>(null);
   visitorPersonaRef.current = visitorPersona;
 
@@ -149,6 +170,10 @@ export default function AiChatPage() {
   });
 
   const [draft, setDraft] = useState("");
+  /** Desktop: lines stay visible as the boot sequence advances. */
+  const [bootCompletedLines, setBootCompletedLines] = useState<string[]>([]);
+  const [bootActiveLine, setBootActiveLine] = useState("");
+  /** Mobile: single line at a time (previous behavior). */
   const [bootLineText, setBootLineText] = useState("");
   const [phase1BootDone, setPhase1BootDone] = useState(false);
   const prefersReducedMotion = useSyncExternalStore(
@@ -156,9 +181,23 @@ export default function AiChatPage() {
     getReducedMotionSnapshot,
     getReducedMotionServerSnapshot,
   );
+  const isMobileBoot = useSyncExternalStore(
+    subscribeMobileBoot,
+    getMobileBootSnapshot,
+    getMobileBootServerSnapshot,
+  );
   const [time, setTime] = useState(formatTime(new Date()));
   const [isTyping, setIsTyping] = useState(false);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollChatToBottom = useCallback(() => {
+    const el = chatScrollRef.current;
+    if (!el) {
+      return;
+    }
+    el.scrollTop = el.scrollHeight;
+  }, []);
 
   useEffect(() => {
     const timer = setInterval(() => setTime(formatTime(new Date())), 1000);
@@ -174,12 +213,31 @@ export default function AiChatPage() {
   const busy = status === "submitted" || status === "streaming";
   const clearanceOk = Boolean(visitorPersona);
 
+  useLayoutEffect(() => {
+    scrollChatToBottom();
+  }, [
+    scrollChatToBottom,
+    messages,
+    status,
+    clearanceOk,
+    visitorPersona,
+    phase1BootDone,
+    bootCompletedLines,
+    bootActiveLine,
+    bootLineText,
+    busy,
+    error,
+    draft,
+  ]);
+
   useEffect(() => {
     if (clearanceOk) {
       return;
     }
 
     if (prefersReducedMotion) {
+      setBootCompletedLines([]);
+      setBootActiveLine("");
       setBootLineText("");
       setPhase1BootDone(true);
       return;
@@ -198,13 +256,11 @@ export default function AiChatPage() {
       );
     };
 
-    const setLine = (s: string) => {
-      if (!cancelled) {
-        setBootLineText(s);
-      }
-    };
-
-    function typeIn(line: string, done: () => void) {
+    function typeIn(
+      line: string,
+      setLine: (s: string) => void,
+      done: () => void,
+    ) {
       let pos = 0;
       const delay = bootCharMs(line);
       function step() {
@@ -222,6 +278,60 @@ export default function AiChatPage() {
       step();
     }
 
+    /* Mobile: one ephemeral line, cleared before the next (original behavior). */
+    if (isMobileBoot) {
+      const setLine = (s: string) => {
+        if (!cancelled) {
+          setBootLineText(s);
+        }
+      };
+
+      function runSegment(i: number) {
+        if (cancelled) {
+          return;
+        }
+        const line = PHASE1_LINES[i];
+        const isLast = i === PHASE1_LINES.length - 1;
+
+        typeIn(line, setLine, () => {
+          if (cancelled) {
+            return;
+          }
+          sch(() => {
+            if (cancelled) {
+              return;
+            }
+            setLine("");
+            if (isLast) {
+              setPhase1BootDone(true);
+            } else {
+              runSegment(i + 1);
+            }
+          }, BOOT_LINE_PAUSE_MS);
+        });
+      }
+
+      setBootCompletedLines([]);
+      setBootActiveLine("");
+      setBootLineText("");
+      setPhase1BootDone(false);
+      runSegment(0);
+
+      return () => {
+        cancelled = true;
+        for (const t of timeouts) {
+          clearTimeout(t);
+        }
+      };
+    }
+
+    /* Desktop: cumulative lines — finished lines stay visible. */
+    const setLine = (s: string) => {
+      if (!cancelled) {
+        setBootActiveLine(s);
+      }
+    };
+
     function runSegment(i: number) {
       if (cancelled) {
         return;
@@ -229,7 +339,7 @@ export default function AiChatPage() {
       const line = PHASE1_LINES[i];
       const isLast = i === PHASE1_LINES.length - 1;
 
-      typeIn(line, () => {
+      typeIn(line, setLine, () => {
         if (cancelled) {
           return;
         }
@@ -237,16 +347,19 @@ export default function AiChatPage() {
           if (cancelled) {
             return;
           }
-          setLine("");
+          setBootCompletedLines((prev) => [...prev, line]);
+          setBootActiveLine("");
           if (isLast) {
             setPhase1BootDone(true);
           } else {
             runSegment(i + 1);
           }
-        }, bootPauseMs(line));
+        }, BOOT_LINE_PAUSE_MS);
       });
     }
 
+    setBootCompletedLines([]);
+    setBootActiveLine("");
     setBootLineText("");
     setPhase1BootDone(false);
     runSegment(0);
@@ -257,7 +370,7 @@ export default function AiChatPage() {
         clearTimeout(t);
       }
     };
-  }, [clearanceOk, prefersReducedMotion]);
+  }, [clearanceOk, prefersReducedMotion, isMobileBoot]);
 
   const shellTitle = useMemo(
     () =>
@@ -266,26 +379,8 @@ export default function AiChatPage() {
   );
 
   const selectPersonaChip = useCallback((id: (typeof PERSONA_CHIPS)[number]["id"]) => {
-    if (id === "UNKNOWN") {
-      setVisitorPersona(null);
-      setUnknownRolePending(true);
-      setUnknownRoleDraft("");
-      return;
-    }
-    setUnknownRolePending(false);
-    setUnknownRoleDraft("");
     setVisitorPersona(id);
   }, []);
-
-  const confirmUnknownRole = useCallback(() => {
-    const role = unknownRoleDraft.trim();
-    if (!role) {
-      return;
-    }
-    setVisitorPersona(role.toUpperCase());
-    setUnknownRolePending(false);
-    setUnknownRoleDraft("");
-  }, [unknownRoleDraft]);
 
   const onInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     setDraft(event.target.value);
@@ -319,121 +414,139 @@ export default function AiChatPage() {
     ? "ENTER QUERY ABOUT NILESH..."
     : "AWAITING CLEARANCE PROFILE...";
 
+  const showBootStaticLines = !clearanceOk && prefersReducedMotion;
+  const showMobileBootEphemeral =
+    !clearanceOk && isMobileBoot && !prefersReducedMotion && !phase1BootDone;
+  const showDesktopBootCumulative =
+    !clearanceOk && !isMobileBoot && !prefersReducedMotion;
+  const showPersonaPicker =
+    !clearanceOk && (phase1BootDone || prefersReducedMotion);
+
   return (
     <SevastolinkShell
       title={shellTitle}
       ariaLive="polite"
       ariaRelevant="additions text"
     >
-      <div className="seva-chat-panel-column">
-        <div
-          className={`seva-chat-scroll${messages.length === 0 && !clearanceOk ? " seva-chat-scroll--boot" : ""}`}
-        >
-          {messages.length === 0 && !clearanceOk ? (
-            <div className="seva-boot-centered-wrap">
-              {prefersReducedMotion ? (
+      <div ref={chatScrollRef} className="seva-chat-scroll">
+        {messages.length === 0 ? (
+          <>
+            <div className="seva-boot-intro-wrap">
+              {clearanceOk ? (
                 <div className="seva-cli-boot-static-lines">
                   {PHASE1_LINES.map((line, idx) => (
                     <div
-                      key={`boot-line-${idx}`}
-                      className="seva-cli-system-line"
+                      key={`boot-persist-${idx}`}
+                      className="seva-cli-system-line seva-ephemeral-boot-line"
                     >
                       {line}
                     </div>
                   ))}
                 </div>
-              ) : !phase1BootDone ? (
-                <div
-                  className="seva-cli-system-line seva-ephemeral-boot-line"
-                  aria-live="polite"
-                >
-                  {bootLineText}
-                  {bootLineText ? <span className="seva-cursor" /> : null}
-                </div>
-              ) : null}
-              {(phase1BootDone || prefersReducedMotion) ? (
+              ) : (
                 <>
-                  <div className="seva-persona-chip-row">
-                    {PERSONA_CHIPS.map(({ id, label }) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className="seva-persona-chip"
-                        disabled={busy}
-                        onClick={() => selectPersonaChip(id)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  {unknownRolePending ? (
-                    <div className="seva-unknown-role-block">
-                      <div className="seva-cli-system-line">[SYS] ENTER YOUR ROLE:</div>
-                      <input
-                        className="seva-unknown-role-input"
-                        value={unknownRoleDraft}
-                        onChange={(e) => setUnknownRoleDraft(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            confirmUnknownRole();
-                          }
-                        }}
-                        placeholder="TYPE ROLE, THEN ENTER"
-                        disabled={busy}
-                        aria-label="Enter your role"
-                        autoComplete="off"
-                      />
+                  {showBootStaticLines ? (
+                    <div className="seva-cli-boot-static-lines">
+                      {PHASE1_LINES.map((line, idx) => (
+                        <div
+                          key={`boot-line-${idx}`}
+                          className="seva-cli-system-line"
+                        >
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {showMobileBootEphemeral ? (
+                    <div
+                      className="seva-cli-system-line seva-ephemeral-boot-line"
+                      aria-live="polite"
+                    >
+                      {bootLineText}
+                      {bootLineText ? <span className="seva-cursor" /> : null}
+                    </div>
+                  ) : null}
+                  {showDesktopBootCumulative ? (
+                    <div className="seva-cli-boot-static-lines" aria-live="polite">
+                      {bootCompletedLines.map((line, idx) => (
+                        <div
+                          key={`boot-done-${idx}`}
+                          className="seva-cli-system-line seva-ephemeral-boot-line"
+                        >
+                          {line}
+                        </div>
+                      ))}
+                      {!phase1BootDone && bootActiveLine.length > 0 ? (
+                        <div className="seva-cli-system-line seva-ephemeral-boot-line">
+                          {bootActiveLine}
+                          <span className="seva-cursor" />
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {showPersonaPicker ? (
+                    <div className="seva-persona-chip-row">
+                      {PERSONA_CHIPS.map(({ id, label }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className="seva-persona-chip"
+                          disabled={busy}
+                          onClick={() => selectPersonaChip(id)}
+                        >
+                          {label}
+                        </button>
+                      ))}
                     </div>
                   ) : null}
                 </>
-              ) : null}
+              )}
             </div>
-          ) : null}
-
-          {messages.length === 0 && clearanceOk ? (
-            <div className="seva-cli-intro">
-              <div
-                className="seva-cli-system-line"
-                style={{
-                  opacity: 0,
-                  animation: "boot-appear 0.2s ease forwards",
-                }}
-              >
-                [AUTH] CLEARANCE GRANTED → {visitorPersona}. SESSION PERSONALIZED.
+            {clearanceOk ? (
+              <div className="seva-cli-intro seva-cli-intro--tl">
+                <div
+                  className="seva-cli-system-line"
+                  style={{
+                    opacity: 0,
+                    animation: "boot-appear 0.2s ease forwards",
+                  }}
+                >
+                  [AUTH] CLEARANCE GRANTED → {visitorPersona}. SESSION PERSONALIZED.
+                </div>
+                <div
+                  className="seva-cli-system-line"
+                  style={{
+                    opacity: 0,
+                    animation: "boot-appear 0.2s ease forwards",
+                  }}
+                >
+                  [SYS] TERMINAL READY. ENTER QUERY OR SELECT MACRO.
+                </div>
+                <div className="seva-cli-command-grid">
+                  {STARTER_COMMANDS.map(({ command }) => (
+                    <button
+                      key={command}
+                      type="button"
+                      className="seva-cli-command-button"
+                      disabled={busy || !clearanceOk}
+                      onClick={() => {
+                        if (busy || !visitorPersona) return;
+                        setDraft(command);
+                        void (async () => {
+                          await sendMessage({ text: command });
+                          setDraft("");
+                        })();
+                      }}
+                    >
+                      <span className="seva-cli-command-prefix">$</span>
+                      {command}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div
-                className="seva-cli-system-line"
-                style={{
-                  opacity: 0,
-                  animation: "boot-appear 0.2s ease forwards",
-                }}
-              >
-                [SYS] TERMINAL READY. ENTER QUERY OR SELECT MACRO.
-              </div>
-              <div className="seva-cli-command-grid">
-                {STARTER_COMMANDS.map(({ command }) => (
-                  <button
-                    key={command}
-                    type="button"
-                    className="seva-cli-command-button"
-                    disabled={busy || !clearanceOk}
-                    onClick={() => {
-                      if (busy || !visitorPersona) return;
-                      setDraft(command);
-                      void (async () => {
-                        await sendMessage({ text: command });
-                        setDraft("");
-                      })();
-                    }}
-                  >
-                    <span className="seva-cli-command-prefix">$</span>
-                    {command}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : null}
+            ) : null}
+          </>
+        ) : null}
 
           {messages.length > 0 ? (
             <ul className="seva-cli-transcript">
@@ -483,12 +596,8 @@ export default function AiChatPage() {
           {error ? (
             <div className="seva-cli-error">[ERR] {error.message}</div>
           ) : null}
-        </div>
 
-        <form
-          className="seva-input-container seva-chat-input-pinned"
-          onSubmit={onSubmitForm}
-        >
+        <form className="seva-input-container" onSubmit={onSubmitForm}>
           <span className="seva-input-prefix">{CLI_PROMPT}</span>
           <div className="seva-input-field">
             <div className="seva-input-display">

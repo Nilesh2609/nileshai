@@ -406,15 +406,6 @@ body {
     inset 0 0 24px rgba(0, 255, 65, 0.04);
 }
 
-/* Column: scrollable transcript + input pinned to bottom of panel */
-.seva-chat-panel-column {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
 .seva-chat-scroll {
   flex: 1 1 auto;
   min-height: 0;
@@ -423,20 +414,14 @@ body {
   padding: 1.5rem 1.25rem;
 }
 
-.seva-chat-scroll--boot {
+/* Pre-clearance boot + persona: top-left, single column */
+.seva-boot-intro-wrap {
   display: flex;
   flex-direction: column;
-}
-
-.seva-boot-centered-wrap {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem 1.25rem 3rem;
-  transform: translateY(-6vh);
-  min-height: min(70dvh, 32rem);
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+  margin-bottom: 1.25rem;
   box-sizing: border-box;
 }
 
@@ -444,28 +429,27 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  align-items: center;
-  margin-bottom: 1.25rem;
-  max-width: 42rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
   width: 100%;
+  max-width: 100%;
 }
 
 .seva-ephemeral-boot-line {
-  text-align: center;
-  max-width: 42rem;
+  text-align: left;
   width: 100%;
   min-height: 1.45em;
   overflow-wrap: break-word;
   word-break: break-word;
 }
 
-.seva-chat-input-pinned {
-  flex-shrink: 0;
-  margin-top: 0;
-  padding: 0.85rem 1.25rem 1.25rem;
-  border-top: 1px solid var(--border-bright);
-  background: var(--surface);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.35);
+.seva-cli-intro--tl {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.seva-cli-intro--tl .seva-cli-command-grid {
+  justify-content: flex-start;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -490,6 +474,8 @@ body {
   color: var(--phosphor-dim);
   font-size: 0.9rem;
   letter-spacing: 0.08em;
+  align-items: stretch;
+  text-align: left;
 }
 
 .seva-cli-system-line {
@@ -511,12 +497,14 @@ body {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0.5rem;
   margin-top: 0.35rem;
   overflow-x: auto;
   padding-bottom: 0.2rem;
   -webkit-overflow-scrolling: touch;
+  width: 100%;
+  max-width: 100%;
 }
 
 .seva-persona-chip {
@@ -542,34 +530,6 @@ body {
 .seva-persona-chip:disabled {
   cursor: not-allowed;
   opacity: 0.45;
-}
-
-.seva-unknown-role-block {
-  margin-top: 0.65rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.seva-unknown-role-input {
-  max-width: 28rem;
-  border: 1px solid var(--border-bright);
-  background: transparent;
-  color: var(--phosphor);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
-  padding: 0.45rem 0.65rem;
-  outline: none;
-  transition: box-shadow 120ms ease;
-}
-
-.seva-unknown-role-input:focus {
-  box-shadow: 0 0 8px var(--phosphor-glow);
-}
-
-.seva-unknown-role-input::placeholder {
-  color: var(--phosphor-faint);
 }
 
 .seva-cli-command-button {
@@ -1228,8 +1188,7 @@ body {
 
   .seva-title-chip,
   .seva-module-info,
-  .seva-chat-area,
-  .seva-chat-panel-column {
+  .seva-chat-area {
     width: min(900px, 100%);
     margin-left: 0;
     box-sizing: border-box;
