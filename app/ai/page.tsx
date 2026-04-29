@@ -93,7 +93,7 @@ function getPostClearanceLines(persona: string): string[] {
   ];
 }
 
-const CLI_PROMPT = "CREW@NILESH.AI:~$";
+const CLI_PROMPT = "PILOT@NILESH.AI: ~$";
 
 type ClearanceLevel =
   | "recruiter"
