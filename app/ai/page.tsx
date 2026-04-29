@@ -11,8 +11,14 @@ import {
   useRef,
   useSyncExternalStore,
 } from "react";
-import { SevastolinkShell } from "../components/SevastolinkShell";
 import { AssistantChatOutput } from "../components/AssistantChatOutput";
+import { ExternalLinkButton } from "../components/ExternalLinkButton";
+import { SevastolinkShell } from "../components/SevastolinkShell";
+import {
+  CHAT_ERROR_CONTACT,
+  getHumanizedChatErrorContactCue,
+  getHumanizedChatErrorSummary,
+} from "../lib/chatErrorMessaging";
 import { loadPersistedChatUi, savePersistedChatUi } from "../lib/chatUiPersistence";
 import { getOrCreateChatSessionCode } from "../lib/chatSessionCode";
 
@@ -104,28 +110,27 @@ type ClearanceLevel =
 
 const guidedTraces: Record<ClearanceLevel, string[]> = {
   recruiter: [
-    "TRACE: Generate a hiring-friendly summary of Nilesh.",
-    "TRACE: Highlight key projects that show product design impact.",
-    "TRACE: Fetch current role preferences, locations, and availability.",
+    "TRACE: Summarize who Nilesh is as a designer.",
+    "TRACE: Highlight work that shows clear results.",
+    "TRACE: List roles, locations, and ways to work with Nilesh.",
   ],
   founder: [
-    "TRACE: Explain how Nilesh approaches 0→1 product design.",
-    "TRACE: Surface case studies that show business and user impact.",
-    "TRACE: Reveal how Nilesh collaborates with lean or early-stage teams.",
+    "TRACE: Explain how Nilesh helps shape and ship new products.",
+    "TRACE: Show case studies with clear business and user wins.",
+    "TRACE: Describe how Nilesh works with small or early teams.",
   ],
   designer: [
-    "TRACE: Break down Nilesh's end-to-end UX process and rituals.",
-    "TRACE: Surface systems work, interaction design, and design ops.",
-    "TRACE: Show how Nilesh partners with PMs, researchers, and engineers.",
+    "TRACE: Walk through Nilesh's end-to-end UX process.",
+    "TRACE: Screens and systems Nilesh is proud of.",
+    "TRACE: Show how Nilesh collaborates with PMs and devs.",
   ],
   collaborator: [
-    "TRACE: Explore how Nilesh collaborates with other builders and vibe coders.",
-    "TRACE: See how to pitch a collab and start a shared side project.",
+    "TRACE: I would like to collaborate with Nilesh on side-projects",
   ],
   traveller: [
-    "TRACE: Reveal where Nilesh has lived, worked, or studied.",
-    "TRACE: List favorite cities, spaces, and travel moments.",
-    "TRACE: Show how travel influences Nilesh's design perspective.",
+    "TRACE: Places Nilesh has called home.",
+    "TRACE: Favorite cities and moments on the road.",
+    "TRACE: What travel changed in Nilesh's design approach.",
   ],
 };
 
@@ -925,7 +930,27 @@ export default function AiChatPage() {
           ) : null}
 
           {error ? (
-            <div className="seva-cli-error">[ERR] {error.message}</div>
+            <div className="seva-cli-error" role="alert">
+              <div className="seva-cli-error-summary">
+                {getHumanizedChatErrorSummary(error)}
+              </div>
+              <div className="seva-cli-error-contact">
+                <span className="seva-cli-error-contact-cue">
+                  {getHumanizedChatErrorContactCue()}
+                </span>
+                <div className="seva-cli-error-contact-actions">
+                  <ExternalLinkButton href={CHAT_ERROR_CONTACT.emailHref}>
+                    {CHAT_ERROR_CONTACT.emailLabel}
+                  </ExternalLinkButton>
+                  <ExternalLinkButton href={CHAT_ERROR_CONTACT.linkedinHref}>
+                    {CHAT_ERROR_CONTACT.linkedinLabel}
+                  </ExternalLinkButton>
+                  <ExternalLinkButton href={CHAT_ERROR_CONTACT.calendlyHref}>
+                    {CHAT_ERROR_CONTACT.calendlyLabel}
+                  </ExternalLinkButton>
+                </div>
+              </div>
+            </div>
           ) : null}
 
         {clearanceOk ? (

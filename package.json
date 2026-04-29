@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.64",
+    "@ai-sdk/groq": "^3.0.36",
     "@ai-sdk/react": "^3.0.170",
     "@porsche-design-system/components-react": "^3.34.0",
     "@vercel/analytics": "^2.0.1",

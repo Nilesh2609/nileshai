@@ -1,8 +1,21 @@
-import { google } from "@ai-sdk/google";
-import { convertToModelMessages, streamText, type UIMessage } from "ai";
+import {
+  convertToModelMessages,
+  createUIMessageStream,
+  createUIMessageStreamResponse,
+  generateId,
+  type UIMessage,
+} from "ai";
+import { generateReplyWithMode, type Mode } from "@/lib/llmRouter";
 import { loadKnowledgeBase } from "@/lib/knowledge";
 
 export const maxDuration = 60;
+
+function parseMode(raw: unknown): Mode {
+  if (raw === "fast" || raw === "standard") {
+    return raw;
+  }
+  return "standard";
+}
 
 function getVisitorPersonaDirective(personaRaw: string | undefined): string {
   const key = (personaRaw ?? "TRAVELLER").trim().toUpperCase();
@@ -31,21 +44,33 @@ The visitor stated their role as: "${personaRaw?.trim() || "TRAVELLER"}".
 }
 
 export async function POST(req: Request) {
-  let body: { messages: UIMessage[]; persona?: string };
+  let body: { messages: UIMessage[]; persona?: string; mode?: unknown };
   try {
     body = await req.json();
   } catch {
-    return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
-      status: 400,
-      headers: { "content-type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error:
+          "We couldn’t read that request. Try sending your message again — if it keeps failing, email work.with.nileshsuvarna@gmail.com or message on LinkedIn.",
+      }),
+      {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      },
+    );
   }
 
   if (!Array.isArray(body.messages)) {
-    return new Response(JSON.stringify({ error: "Expected messages array" }), {
-      status: 400,
-      headers: { "content-type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({
+        error:
+          "The chat got out of sync. Refresh the page and try again, or reach Nilesh at work.with.nileshsuvarna@gmail.com / LinkedIn if it persists.",
+      }),
+      {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      },
+    );
   }
 
   const knowledge = await loadKnowledgeBase();
@@ -66,11 +91,22 @@ Rules:
 
 ${knowledge}`;
 
-  const result = streamText({
-    model: google("gemini-2.5-flash"),
-    system,
-    messages: await convertToModelMessages(body.messages),
-  });
+  const modelMessages = await convertToModelMessages(body.messages);
+  const mode = parseMode(body.mode);
 
-  return result.toUIMessageStreamResponse();
+  return createUIMessageStreamResponse({
+    stream: createUIMessageStream({
+      originalMessages: body.messages,
+      execute: async ({ writer }) => {
+        const answer = await generateReplyWithMode(
+          { system, messages: modelMessages },
+          mode,
+        );
+        const id = generateId();
+        writer.write({ type: "text-start", id });
+        writer.write({ type: "text-delta", id, delta: answer });
+        writer.write({ type: "text-end", id });
+      },
+    }),
+  });
 }

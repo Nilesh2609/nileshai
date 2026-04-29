@@ -758,7 +758,40 @@ a.seva-cli-command-button.seva-external-link-btn {
   margin-top: 1rem;
   padding: 0.65rem 0.75rem;
   font-size: 0.85rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+}
+
+.seva-cli-error-summary {
+  letter-spacing: 0.04em;
+}
+
+.seva-cli-error-contact {
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border);
+}
+
+.seva-cli-error-contact-cue {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--phosphor-faint);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.seva-cli-error-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.seva-cli-error-contact-actions .seva-cli-command-button {
+  font-size: 0.72rem;
+  padding: 0.35rem 0.55rem;
+  letter-spacing: 0.08em;
 }
 
 .seva-chat-scroll::-webkit-scrollbar {
