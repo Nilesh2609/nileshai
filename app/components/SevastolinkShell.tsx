@@ -8,7 +8,7 @@ const NAV_ITEMS = [
   { href: "/ai", label: "CHAT_AI" },
   { href: "/about", label: "ABOUT" },
   { href: "/profile", label: "PROFILE" },
-  { href: "/case-study", label: "CASE STUDY" },
+  { href: "/case-study", label: "PROJECT LOGS" },
   { href: "/testimonial", label: "TESTIMONIAL" },
 ];
 
@@ -22,7 +22,7 @@ function formatTime(date: Date) {
 }
 
 type SevastolinkShellProps = {
-  title: string;
+  title: ReactNode;
   children: ReactNode;
   ariaLive?: "off" | "polite" | "assertive";
   ariaRelevant?: AriaAttributes["aria-relevant"];
@@ -145,7 +145,13 @@ export function SevastolinkShell({
 
           <main className="seva-main">
             <div className="seva-title-chip">
-              <span className="seva-title-chip-text">{title}</span>
+              {typeof title === "string" ? (
+                <span className="seva-title-chip-text">{title}</span>
+              ) : (
+                <div className="seva-title-chip-text seva-title-chip-text--composite">
+                  {title}
+                </div>
+              )}
             </div>
 
             {infoLine ? (

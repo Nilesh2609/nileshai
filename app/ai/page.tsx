@@ -12,6 +12,9 @@ import {
   useSyncExternalStore,
 } from "react";
 import { SevastolinkShell } from "../components/SevastolinkShell";
+import { AssistantChatOutput } from "../components/AssistantChatOutput";
+import { loadPersistedChatUi, savePersistedChatUi } from "../lib/chatUiPersistence";
+import { getOrCreateChatSessionCode } from "../lib/chatSessionCode";
 
 function subscribeReducedMotion(onStoreChange: () => void) {
   if (typeof window === "undefined") {
@@ -64,12 +67,11 @@ const PERSONA_CHIPS = [
   { id: "TRAVELLER", label: "TRAVELLER" },
 ] as const;
 
-/** Boot lines through clearance prompt only; terminal-ready + macros come after profile select. */
+/** Boot lines through clearance prompt only; link-stable line comes after profile select. */
 const BOOT_LINES_BEFORE_CLEARANCE = [
-  "[SYS] NILESH.AI ONLINE — Connection established.",
-  "[INFO] You are now accessing Nilesh Suvarna's personal portfolio interface.",
-  "[INFO] Query projects, experience, skills, or contact to begin.",
-  "[INFO] Query projects, experience, skills, or contact to begin.",
+  "[SYS] NILESH.AI ONLINE — CONNECTION ESTABLISHED.",
+  "[INFO] PERSONAL PORTFOLIO INTERFACE FOR NILESH SUVARNA IS NOW IN SCOPE.",
+  "[INFO] PROBE PROJECTS, EXPERIENCE, SKILLS, OR CONTACT TO BEGIN.",
   "[SYS] SELECT CLEARANCE PROFILE:",
 ] as const;
 
@@ -80,33 +82,63 @@ function bootCharMs(line: string): number {
 /** Pause after each boot line finishes (typing complete) before the next line. */
 const BOOT_LINE_PAUSE_MS = 1000;
 
+/** Second post-clearance system line (included in phase-2 effect deps so copy changes hot-reload). */
+const POST_CLEARANCE_TERMINAL_LINE =
+  "[SYS] LINK STABLE. ISSUE QUERY OR INITIATE A GUIDED TRACE.";
+
 function getPostClearanceLines(persona: string): string[] {
   return [
     `AUTH CLEARANCE GRANTED → ${persona}. SESSION PERSONALIZED.`,
-    "[SYS] TERMINAL READY. ENTER QUERY OR SELECT MACRO.",
+    POST_CLEARANCE_TERMINAL_LINE,
   ];
 }
 
 const CLI_PROMPT = "CREW@NILESH.AI:~$";
 
-const STARTER_COMMANDS = [
-  {
-    command: "PROFILE --SUMMARY",
-    prompt: "What do you work on?",
-  },
-  {
-    command: "PROFILE --WORK",
-    prompt: "Summarize your background in a few bullets.",
-  },
-  {
-    command: "PROFILE --CASE-STUDIES",
-    prompt: "Share key case studies and outcomes.",
-  },
-  {
-    command: "PROFILE --CONTACT",
-    prompt: "How can I get in touch?",
-  },
-];
+type ClearanceLevel =
+  | "recruiter"
+  | "founder"
+  | "designer"
+  | "collaborator"
+  | "traveller";
+
+const guidedTraces: Record<ClearanceLevel, string[]> = {
+  recruiter: [
+    "TRACE: Generate a hiring-friendly summary of Nilesh.",
+    "TRACE: Highlight key projects that show product design impact.",
+    "TRACE: Fetch current role preferences, locations, and availability.",
+  ],
+  founder: [
+    "TRACE: Explain how Nilesh approaches 0→1 product design.",
+    "TRACE: Surface case studies that show business and user impact.",
+    "TRACE: Reveal how Nilesh collaborates with lean or early-stage teams.",
+  ],
+  designer: [
+    "TRACE: Break down Nilesh's end-to-end UX process and rituals.",
+    "TRACE: Surface systems work, interaction design, and design ops.",
+    "TRACE: Show how Nilesh partners with PMs, researchers, and engineers.",
+  ],
+  collaborator: [
+    "TRACE: Explore how Nilesh collaborates with other builders and vibe coders.",
+    "TRACE: See how to pitch a collab and start a shared side project.",
+  ],
+  traveller: [
+    "TRACE: Reveal where Nilesh has lived, worked, or studied.",
+    "TRACE: List favorite cities, spaces, and travel moments.",
+    "TRACE: Show how travel influences Nilesh's design perspective.",
+  ],
+};
+
+function visitorPersonaToClearanceLevel(personaId: string): ClearanceLevel {
+  const map: Record<string, ClearanceLevel> = {
+    RECRUITER: "recruiter",
+    FOUNDER: "founder",
+    DESIGNER: "designer",
+    COLLABORATOR: "collaborator",
+    TRAVELLER: "traveller",
+  };
+  return map[personaId.toUpperCase()] ?? "traveller";
+}
 
 function getMessageText(message: UIMessage): string {
   return message.parts
@@ -121,30 +153,8 @@ function formatTime(date: Date) {
   return date.toLocaleTimeString("en-US", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-function TypewriterMessage({ content }: { content: string }) {
-  const [displayedLength, setDisplayedLength] = useState(0);
-
-  useEffect(() => {
-    if (displayedLength < content.length) {
-      const timeout = setTimeout(() => {
-        setDisplayedLength((l) => l + 1);
-      }, 18);
-      return () => clearTimeout(timeout);
-    }
-  }, [displayedLength, content]);
-
-  const textToShow = content.slice(0, displayedLength);
-  const isTyping = displayedLength < content.length;
-
-  return (
-    <>
-      {textToShow}
-      {isTyping && <span className="seva-cursor"></span>}
-    </>
-  );
-}
-
 export default function AiChatPage() {
+  const [chatSessionId, setChatSessionId] = useState("");
   const [visitorPersona, setVisitorPersona] = useState<string | null>(null);
   const visitorPersonaRef = useRef<string | null>(null);
   visitorPersonaRef.current = visitorPersona;
@@ -172,11 +182,15 @@ export default function AiChatPage() {
     [],
   );
 
-  const { messages, sendMessage, status, error, stop } = useChat({
+  const { messages, sendMessage, status, error, stop, setMessages } = useChat({
+    id: "nilesh-ai-main",
     transport,
   });
 
   const busy = status === "submitted" || status === "streaming";
+
+  /** After `sessionStorage` rehydrate; avoids overwriting saved chat with defaults before restore. */
+  const [persistReady, setPersistReady] = useState(false);
 
   const [draft, setDraft] = useState("");
   /** Desktop: lines stay visible as the boot sequence advances. */
@@ -233,6 +247,42 @@ export default function AiChatPage() {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    // Session id reads sessionStorage/localStorage; only safe after mount (avoids SSR/hydration skew).
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- client-only store read
+    setChatSessionId(getOrCreateChatSessionCode());
+  }, []);
+
+  useEffect(() => {
+    const persisted = loadPersistedChatUi();
+    if (!persisted) {
+      setPersistReady(true);
+      return;
+    }
+    if (typeof persisted.visitorPersona === "string") {
+      setVisitorPersona(persisted.visitorPersona);
+    }
+    setDraft(persisted.draft);
+    if (persisted.messages.length > 0) {
+      setMessages(persisted.messages);
+    }
+    setPersistReady(true);
+  }, [setMessages]);
+
+  useEffect(() => {
+    if (!persistReady) {
+      return;
+    }
+    const t = window.setTimeout(() => {
+      savePersistedChatUi({
+        messages,
+        visitorPersona,
+        draft,
+      });
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [persistReady, messages, visitorPersona, draft]);
 
   useEffect(() => {
     return () => {
@@ -432,6 +482,7 @@ export default function AiChatPage() {
     prefersReducedMotion,
     isMobileBoot,
     messages.length,
+    POST_CLEARANCE_TERMINAL_LINE,
   ]);
 
   useEffect(() => {
@@ -576,10 +627,70 @@ export default function AiChatPage() {
     };
   }, [clearanceOk, prefersReducedMotion, isMobileBoot]);
 
-  const shellTitle = useMemo(
-    () =>
-      `MODULE: CHAT_AI_V2.4 | OPERATOR: ${visitorPersona ?? "GUEST"} | ENCRYPTION: AES-256`,
-    [visitorPersona],
+  const canExportChat = messages.length > 0;
+
+  const exportChatTranscript = useCallback(() => {
+    if (!canExportChat) {
+      return;
+    }
+    const sessionForFile = chatSessionId || getOrCreateChatSessionCode();
+    const lines: string[] = [
+      "NILESH.AI — CHAT_AI transcript",
+      `Session: ${sessionForFile}`,
+      `Exported (UTC): ${new Date().toISOString()}`,
+      `Operator: ${visitorPersona ?? "GUEST"}`,
+      "",
+      "---",
+      "",
+    ];
+    for (const m of messages) {
+      if (m.role === "user") {
+        lines.push(`${CLI_PROMPT} ${getMessageText(m)}`);
+        lines.push("");
+      } else {
+        lines.push("[NILESH_AI OUTPUT]");
+        lines.push(getMessageText(m));
+        lines.push("");
+      }
+    }
+    const blob = new Blob([lines.join("\n")], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nilesh-ai__CHAT_AI__${sessionForFile}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, [canExportChat, chatSessionId, messages, visitorPersona]);
+
+  const shellTitleChip = useMemo(
+    () => (
+      <>
+        <span>
+          CHAT_AI // {chatSessionId || "············"} | OPERATOR: {visitorPersona ?? "GUEST"} |
+        </span>
+        <button
+          type="button"
+          className={`seva-title-chip-export ${
+            canExportChat ? "seva-title-chip-export--ready" : "seva-title-chip-export--locked"
+          }`}
+          onClick={canExportChat ? exportChatTranscript : undefined}
+          disabled={!canExportChat}
+          aria-disabled={!canExportChat}
+          aria-label={
+            canExportChat
+              ? "Download current chat as a text file"
+              : "Export locked until there is chat content"
+          }
+        >
+          EXPORT CHAT [{canExportChat ? "READY" : "LOCKED"}]
+        </button>
+      </>
+    ),
+    [visitorPersona, chatSessionId, canExportChat, exportChatTranscript],
   );
 
   const selectPersonaChip = useCallback((id: (typeof PERSONA_CHIPS)[number]["id"]) => {
@@ -595,14 +706,21 @@ export default function AiChatPage() {
     }, 1500);
   }, []);
 
+  const sendUserText = useCallback(
+    async (text: string) => {
+      const t = text.trim();
+      if (!t || busy || !visitorPersona) {
+        return;
+      }
+      setDraft("");
+      await sendMessage({ text: t });
+    },
+    [busy, sendMessage, visitorPersona],
+  );
+
   const submit = useCallback(async () => {
-    const text = draft.trim();
-    if (!text || busy || !visitorPersona) {
-      return;
-    }
-    setDraft("");
-    await sendMessage({ text });
-  }, [busy, draft, sendMessage, visitorPersona]);
+    await sendUserText(draft);
+  }, [draft, sendUserText]);
 
   const onSubmitForm = useCallback(
     async (e: React.FormEvent) => {
@@ -626,9 +744,13 @@ export default function AiChatPage() {
   const showPersonaPicker =
     !clearanceOk && (phase1BootDone || prefersReducedMotion);
 
+  const activeGuidedTraces = visitorPersona
+    ? guidedTraces[visitorPersonaToClearanceLevel(visitorPersona)]
+    : [];
+
   return (
     <SevastolinkShell
-      title={shellTitle}
+      title={shellTitleChip}
       ariaLive="polite"
       ariaRelevant="additions text"
     >
@@ -678,23 +800,20 @@ export default function AiChatPage() {
                   </div>
                   {phase2BootDone ? (
                     <div className="seva-cli-command-grid">
-                      {STARTER_COMMANDS.map(({ command }) => (
+                      {activeGuidedTraces.map((trace, idx) => (
                         <button
-                          key={command}
+                          key={`${visitorPersona}-${idx}`}
                           type="button"
                           className="seva-cli-command-button"
+                          title={trace}
                           disabled={busy}
                           onClick={() => {
                             if (busy || !visitorPersona) return;
-                            setDraft(command);
-                            void (async () => {
-                              await sendMessage({ text: command });
-                              setDraft("");
-                            })();
+                            void sendUserText(trace);
                           }}
                         >
                           <span className="seva-cli-command-prefix">$</span>
-                          {command}
+                          {trace}
                         </button>
                       ))}
                     </div>
@@ -784,9 +903,7 @@ export default function AiChatPage() {
                         <div className="seva-cli-output-meta">
                           [{msgTime}] NILESH_AI OUTPUT_STREAM
                         </div>
-                        <pre className="seva-cli-output">
-                          <TypewriterMessage content={getMessageText(m)} />
-                        </pre>
+                        <AssistantChatOutput content={getMessageText(m)} />
                       </>
                     )}
                   </li>

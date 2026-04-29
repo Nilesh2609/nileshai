@@ -1,3 +1,4 @@
+import { ExternalLinkButton } from "../components/ExternalLinkButton";
 import { SevastolinkShell } from "../components/SevastolinkShell";
 
 export default function AboutPage() {
@@ -21,6 +22,29 @@ export default function AboutPage() {
             and hospitality. He specialises in UX design, design systems, and AI-assisted
             prototyping.
           </p>
+          <div className="seva-page-kicker seva-page-kicker-spacing">
+            [EXTERN] CONTACT &amp; PROFILES (OPEN IN NEW TAB)
+          </div>
+          <div className="seva-page-external-links">
+            <ExternalLinkButton href="mailto:work.with.nileshsuvarna@gmail.com">
+              $ email -- channel
+            </ExternalLinkButton>
+            <ExternalLinkButton href="https://www.linkedin.com/in/nilesh-suvarna/">
+              $ linkedin -- dossier
+            </ExternalLinkButton>
+            <ExternalLinkButton href="https://github.com/Nilesh2609">
+              $ github -- codebase
+            </ExternalLinkButton>
+            <ExternalLinkButton href="https://nileshdesign.framer.website">
+              $ portfolio -- cases
+            </ExternalLinkButton>
+            <ExternalLinkButton href="mailto:work.with.nileshsuvarna@gmail.com?subject=Resume%20request">
+              $ resume -- file
+            </ExternalLinkButton>
+            <ExternalLinkButton href="https://calendly.com/nileshsuvarna4/design-discovery-call">
+              $ calendly -- slot
+            </ExternalLinkButton>
+          </div>
         </section>
 
         <section className="seva-page-section">

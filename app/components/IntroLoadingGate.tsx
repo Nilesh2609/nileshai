@@ -25,16 +25,26 @@ const TOTAL_BOOT_STEPS =
 const BOOT_STAGGER_MS = READY_AT_MS / TOTAL_BOOT_STEPS;
 const MIN_MS = TOTAL_LOADING_MS - FADE_MS;
 
+const isDev = process.env.NODE_ENV === "development";
+
 type Props = {
   children: ReactNode;
 };
 
+/**
+ * Full-screen boot runs in production only. In `next dev` the overlay stays off
+ * so the UI is visible immediately (and Cursor’s preview can inject
+ * `data-cursor-ref`, which caused spurious hydration warnings on this overlay).
+ */
 export function IntroLoadingGate({ children }: Props) {
-  const [overlayMounted, setOverlayMounted] = useState(true);
+  const [overlayMounted, setOverlayMounted] = useState(() => !isDev);
   const [fadeOut, setFadeOut] = useState(false);
   const [bootLines, setBootLines] = useState(0);
 
   useEffect(() => {
+    if (isDev) {
+      return;
+    }
     const timers: number[] = [];
     for (let i = 1; i <= TOTAL_BOOT_STEPS; i++) {
       timers.push(
@@ -51,6 +61,9 @@ export function IntroLoadingGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
+    if (isDev) {
+      return;
+    }
     const minTimer = window.setTimeout(() => {
       setFadeOut(true);
     }, MIN_MS);
@@ -59,6 +72,9 @@ export function IntroLoadingGate({ children }: Props) {
   }, []);
 
   useEffect(() => {
+    if (isDev) {
+      return;
+    }
     if (!fadeOut) {
       return;
     }

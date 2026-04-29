@@ -1,15 +1,64 @@
+import { ExternalLinkButton } from "../components/ExternalLinkButton";
 import { SevastolinkShell } from "../components/SevastolinkShell";
+
+/**
+ * External link CLI labels:
+ * - Framer-written case studies: `$ portfolio -- <slug>`
+ * - Live shipped vibe-coded demos: `$ Vibecoded project -- <slug>`
+ * - Other prefixes (e.g. `$ github --`): use `customLabel`.
+ */
+type CaseStudyLink =
+  | { href: string; slug: string; vibeCoded?: boolean }
+  | { href: string; customLabel: string };
+
+function caseStudyLinkVisibleLabel(link: CaseStudyLink): string {
+  if ("customLabel" in link) {
+    return link.customLabel;
+  }
+  return link.vibeCoded
+    ? `$ Vibecoded project -- ${link.slug}`
+    : `$ portfolio -- ${link.slug}`;
+}
+
+const PORTFOLIO_CASE_STUDIES: CaseStudyLink[] = [
+  {
+    href: "https://nileshdesign.framer.website/projects/hotel-rennschuh-redesign",
+    slug: "rennschuh",
+  },
+  {
+    href: "https://nileshdesign.framer.website/projects/leadflo",
+    slug: "leadflo",
+  },
+  {
+    href: "https://nileshdesign.framer.website/projects/tam-calculator",
+    slug: "tam",
+  },
+  {
+    href: "https://nileshdesign.framer.website/projects/gusto",
+    slug: "gusto",
+  },
+  {
+    href: "https://party-pop-nine.vercel.app/",
+    slug: "partypop-live",
+    vibeCoded: true,
+  },
+  {
+    href: "https://github.com/Nilesh2609/PartyPop",
+    customLabel: "$ github -- partypop",
+  },
+];
 
 export default function CaseStudyPage() {
   const missionLogs = [
-    "MISSION: LeadFlo redesign for B2B sales workflows.",
-    "STACK: UX research, IA, interaction design, visual design, design systems.",
-    "OUTCOME: Campaign setup 35% faster, analyst requests reduced around 30%.",
-    "STATUS: COMPLETE",
+    "MISSION: Website and booking flow redesign for Hotel Rennschuh.",
+    "CONTEXT: established local hotel in Göttingen with an outdated site and unclear paths to booking and contact.",
+    "STACK: Market research, information architecture, responsive UI design, visual refresh and booking flow optimization.",
+    "IMPACT: Clearer room/offer presentation, smoother inquiry flow, and a site better aligned with the hotel's brand and guests' expectations.",
+    "STATUS: ONGOING.",
   ];
 
   return (
-    <SevastolinkShell title="CASE STUDIES // SELECTED MISSIONS">
+    <SevastolinkShell title="PROJECT LOGS // SELECTED MISSIONS">
       <div className="seva-page-scroll">
         <section className="seva-page-section">
           <div className="seva-page-kicker">[ACTIVE] MISSION ARCHIVE</div>
@@ -31,6 +80,18 @@ export default function CaseStudyPage() {
               ))}
             </ul>
           )}
+        </section>
+
+        <section className="seva-page-section">
+          <div className="seva-page-kicker">[EXTERN] PORTFOLIO &amp; LIVE DEMOS</div>
+          <p>Case studies and builds open in a new tab.</p>
+          <div className="seva-page-external-links">
+            {PORTFOLIO_CASE_STUDIES.map((link) => (
+              <ExternalLinkButton key={link.href} href={link.href}>
+                {caseStudyLinkVisibleLabel(link)}
+              </ExternalLinkButton>
+            ))}
+          </div>
         </section>
       </div>
     </SevastolinkShell>

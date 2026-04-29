@@ -1,12 +1,33 @@
+import { ExternalLinkButton } from "../components/ExternalLinkButton";
 import { SevastolinkShell } from "../components/SevastolinkShell";
 
 export default function ProfilePage() {
-  const records = [
-    "resume.pdf          - [DOWNLOAD]",
-    "linkedin.com        - [OPEN]",
-    "portfolio.framer    - [OPEN]",
-    "github.com          - [OPEN]",
-  ];
+  const links = [
+    {
+      href: "mailto:work.with.nileshsuvarna@gmail.com",
+      label: "$ email -- channel",
+    },
+    {
+      href: "https://www.linkedin.com/in/nilesh-suvarna/",
+      label: "$ linkedin -- dossier",
+    },
+    {
+      href: "https://nileshdesign.framer.website",
+      label: "$ portfolio -- cases",
+    },
+    {
+      href: "https://github.com/Nilesh2609",
+      label: "$ github -- codebase",
+    },
+    {
+      href: "mailto:work.with.nileshsuvarna@gmail.com?subject=Resume%20request",
+      label: "$ resume -- file",
+    },
+    {
+      href: "https://calendly.com/nileshsuvarna4/design-discovery-call",
+      label: "$ calendly -- slot",
+    },
+  ] as const;
 
   return (
     <SevastolinkShell title="PROFILE // NILESH SUVARNA">
@@ -21,15 +42,13 @@ export default function ProfilePage() {
 
         <section className="seva-page-section">
           <div className="seva-page-kicker">AVAILABLE RECORDS</div>
-          {records.length === 0 ? (
-            <p>[SYS] No external records found. Contact Nilesh directly.</p>
-          ) : (
-            <ul className="seva-terminal-list">
-              {records.map((record) => (
-                <li key={record}>{record}</li>
-              ))}
-            </ul>
-          )}
+          <div className="seva-page-external-links">
+            {links.map(({ href, label }) => (
+              <ExternalLinkButton key={href} href={href}>
+                {label}
+              </ExternalLinkButton>
+            ))}
+          </div>
         </section>
       </div>
     </SevastolinkShell>
