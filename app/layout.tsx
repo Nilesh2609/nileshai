@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { IntroLoadingGate } from "./components/IntroLoadingGate";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({
       </head>
       <body className="m-0 h-dvh w-dvw overflow-hidden bg-black">
         <IntroLoadingGate>{children}</IntroLoadingGate>
+        <Analytics />
       </body>
     </html>
   );
