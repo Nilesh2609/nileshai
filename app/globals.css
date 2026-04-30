@@ -245,24 +245,16 @@ body {
   position: relative;
 }
 
-.seva-sidebar-section {
-  color: var(--phosphor);
-  font-size: 0.9rem;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.5rem;
-  text-transform: uppercase;
-}
-
 .seva-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
   position: relative;
 }
 
 .seva-sidebar-item {
   border: 1px solid var(--phosphor);
-  padding: 1.5rem 1.25rem;
+  padding: 0.85rem 1rem;
   color: var(--phosphor);
   font-size: 1rem;
   letter-spacing: 0.1em;
@@ -307,7 +299,7 @@ body {
   flex: 1;
   display: flex;
   align-items: center;
-  padding: 1.5rem 1.25rem;
+  padding: 0.85rem 1rem;
   background: #000;
   color: #fff;
   text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
@@ -326,8 +318,8 @@ body {
   content: '';
   position: absolute;
   top: 50%;
-  right: -2rem;
-  width: 2rem;
+  right: -0.5rem;
+  width: 0.5rem;
   height: 2px;
   background: var(--phosphor);
   box-shadow: 0 0 6px var(--phosphor-glow-strong);
@@ -352,7 +344,7 @@ body {
 .seva-title-chip {
   align-self: stretch;
   flex: 0 0 auto;
-  margin-left: 2rem;
+  margin-left: 0.5rem;
   /* breathing room between the chip and the panel below */
   margin-bottom: 1rem;
   padding: 0.75rem 1.25rem;
@@ -427,7 +419,7 @@ body {
 
 /* Info line between title chip and chat panel */
 .seva-module-info {
-  margin-left: 2rem;
+  margin-left: 0.5rem;
   margin-bottom: 0.6rem;
   flex-shrink: 0;
   color: var(--phosphor-dim);
@@ -444,7 +436,7 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  margin-left: 2rem;
+  margin-left: 0.5rem;
   border: 1px solid var(--phosphor);
   border-top: 8px solid var(--phosphor);
   background: var(--surface);
@@ -1213,10 +1205,6 @@ a.seva-cli-command-button.seva-external-link-btn {
   font-size: 0.85rem;
 }
 
-/* ── DESKTOP: FOLDERS label above nav; mobile menu control is in .seva-header ─ */
-.seva-sidebar-folders-label {
-  flex-shrink: 0;
-}
 
 .seva-menu-toggle--header {
   display: none;
@@ -1302,11 +1290,6 @@ a.seva-cli-command-button.seva-external-link-btn {
     background: var(--bg);
   }
 
-  .seva-sidebar-folders-label {
-    display: none;
-  }
-
-  /* Nav: hidden by default, shown as in-flow accordion when open */
   .seva-sidebar-nav {
     display: none;
     flex-direction: column;
@@ -1323,7 +1306,7 @@ a.seva-cli-command-button.seva-external-link-btn {
   .seva-sidebar-item {
     width: 100%;
     flex: none;
-    padding: 0.7rem 1rem;
+    padding: 0.55rem 1rem;
     font-size: 0.875rem;
     letter-spacing: 0.1em;
     border-left: none;
@@ -1349,7 +1332,7 @@ a.seva-cli-command-button.seva-external-link-btn {
   }
 
   .seva-tab-label {
-    padding: 0.7rem 1rem;
+    padding: 0.55rem 1rem;
     font-size: 0.875rem;
     letter-spacing: 0.1em;
   }

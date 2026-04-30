@@ -1,11 +1,20 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
   useState,
   type ReactNode,
 } from "react";
+
+/** Routes that use the Sevastolink boot overlay; everything else (e.g. real 404s) shows immediately. */
+const PATHS_WITH_BOOT_OVERLAY = new Set([
+  "/",
+  "/ai",
+  "/about",
+  "/case-study",
+]);
 
 const READY_AT_MS = 6000;
 const TOTAL_LOADING_MS = 7000;
@@ -30,11 +39,20 @@ type Props = {
 };
 
 export function IntroLoadingGate({ children }: Props) {
-  const [overlayMounted, setOverlayMounted] = useState(true);
+  const pathname = usePathname();
+  const wantsBoot = PATHS_WITH_BOOT_OVERLAY.has(pathname);
+
+  /** When true, boot overlay is removed (after fade or immediately on unknown routes). */
+  const [introDismissed, setIntroDismissed] = useState(false);
   const [fadeOut, setFadeOut] = useState(false);
   const [bootLines, setBootLines] = useState(0);
 
+  const showOverlay = wantsBoot && !introDismissed;
+
   useEffect(() => {
+    if (!wantsBoot) {
+      return;
+    }
     const timers: number[] = [];
     for (let i = 1; i <= TOTAL_BOOT_STEPS; i++) {
       timers.push(
@@ -48,28 +66,31 @@ export function IntroLoadingGate({ children }: Props) {
         window.clearTimeout(t);
       }
     };
-  }, []);
+  }, [wantsBoot]);
 
   useEffect(() => {
+    if (!wantsBoot) {
+      return;
+    }
     const minTimer = window.setTimeout(() => {
       setFadeOut(true);
     }, MIN_MS);
 
     return () => window.clearTimeout(minTimer);
-  }, []);
+  }, [wantsBoot]);
 
   useEffect(() => {
-    if (!fadeOut) {
+    if (!fadeOut || !showOverlay) {
       return;
     }
     const fallback = window.setTimeout(() => {
-      setOverlayMounted(false);
+      setIntroDismissed(true);
     }, FADE_MS + 250);
     return () => window.clearTimeout(fallback);
-  }, [fadeOut]);
+  }, [fadeOut, showOverlay]);
 
   useEffect(() => {
-    if (!overlayMounted) {
+    if (!showOverlay) {
       document.body.style.overflow = "";
       return;
     }
@@ -77,21 +98,21 @@ export function IntroLoadingGate({ children }: Props) {
     return () => {
       document.body.style.overflow = "";
     };
-  }, [overlayMounted]);
+  }, [showOverlay]);
 
   const onOverlayTransitionEnd = useCallback(
     (e: React.TransitionEvent<HTMLDivElement>) => {
       if (e.propertyName !== "opacity" || !fadeOut) {
         return;
       }
-      setOverlayMounted(false);
+      setIntroDismissed(true);
     },
     [fadeOut],
   );
 
   const showReady = bootLines >= TOTAL_BOOT_STEPS;
   /** Reveal app as soon as overlay fades — do not keep `invisible` during fade or the screen goes blank. */
-  const hideAppUnderOverlay = overlayMounted && !fadeOut;
+  const hideAppUnderOverlay = showOverlay && !fadeOut;
 
   const renderLine = (line: string, idx: number, offset: number) => {
     const n = idx + offset;
@@ -120,7 +141,7 @@ export function IntroLoadingGate({ children }: Props) {
       >
         {children}
       </div>
-      {overlayMounted ? (
+      {showOverlay ? (
         <div
           className="intro-loading-root fixed inset-0 z-[2147483000] flex flex-col justify-center pl-[8%] pr-6 sm:pl-[15%]"
           style={{
@@ -134,7 +155,7 @@ export function IntroLoadingGate({ children }: Props) {
           onTransitionEnd={onOverlayTransitionEnd}
           role="status"
           aria-live="polite"
-          aria-busy={!fadeOut}
+          aria-busy={showOverlay && !fadeOut}
           aria-label="Initializing Sevastolink"
         >
           <div

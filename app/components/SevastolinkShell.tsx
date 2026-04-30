@@ -7,9 +7,7 @@ import { useEffect, useRef, useState, type AriaAttributes, type ReactNode } from
 const NAV_ITEMS = [
   { href: "/ai", label: "CHAT_AI" },
   { href: "/about", label: "ABOUT" },
-  { href: "/profile", label: "PROFILE" },
   { href: "/case-study", label: "PROJECT LOGS" },
-  { href: "/testimonial", label: "TESTIMONIAL" },
 ];
 
 function formatTime(date: Date) {
@@ -111,11 +109,7 @@ export function SevastolinkShell({
         </header>
 
         <div className="seva-body">
-          <aside className="seva-sidebar" ref={sidebarRef}>
-            <div className="seva-sidebar-folders-label">
-              <div className="seva-sidebar-section">FOLDERS</div>
-            </div>
-
+          <aside className="seva-sidebar" ref={sidebarRef} aria-label="Site navigation">
             <div className={`seva-sidebar-nav${menuOpen ? " open" : ""}`}>
               {NAV_ITEMS.map(({ href, label }) => {
                 const isActive = pathname === href;
