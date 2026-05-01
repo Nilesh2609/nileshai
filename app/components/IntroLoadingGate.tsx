@@ -147,7 +147,7 @@ export function IntroLoadingGate({ children }: Props) {
           style={{
             backgroundColor: "var(--bg)",
             backgroundImage:
-              "radial-gradient(ellipse 70% 60% at 50% 35%, rgba(0, 255, 65, 0.06) 0%, transparent 55%)",
+              "radial-gradient(ellipse 70% 60% at 50% 35%, var(--intro-radial-spot) 0%, transparent 55%)",
             opacity: fadeOut ? 0 : 1,
             transition: `opacity ${FADE_MS}ms ease-out`,
             pointerEvents: fadeOut ? "none" : "auto",
@@ -173,7 +173,7 @@ export function IntroLoadingGate({ children }: Props) {
 
           <div className="relative z-10 flex max-w-3xl flex-col">
             <h1 className="boot-heading m-0 text-[clamp(2rem,8vw,4rem)] leading-none">
-              NILESH.AI // PORTFOLIO TERMINAL v2.4
+              NILESH.AI // PERSONAL CHATBOT TERMINAL v2.4
             </h1>
             <p
               className="mt-3 text-right text-[0.72rem] tracking-[0.28em] text-[var(--phosphor-dim)] sm:text-[0.78rem]"
@@ -214,8 +214,7 @@ export function IntroLoadingGate({ children }: Props) {
                 <div
                   className="intro-loading-bar-outer relative h-3 w-full border border-[var(--border-bright)]"
                   style={{
-                    boxShadow:
-                      "0 0 10px var(--phosphor-glow), inset 0 0 10px rgba(0, 0, 0, 0.45)",
+                    boxShadow: "var(--intro-bar-outer-shadow)",
                   }}
                 >
                   <div className="intro-loading-bar-fill absolute inset-y-0 left-0 bg-[var(--phosphor)]" />

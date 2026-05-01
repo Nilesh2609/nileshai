@@ -1,9 +1,18 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type AriaAttributes, type ReactNode } from "react";
 import { SidebarProfileCard } from "./SidebarProfileCard";
+
+/** Set to `true` to show the Calm / Focus theme switcher again. */
+const SHOW_THEME_TOGGLE = false;
+
+const ThemeToggle = dynamic(
+  () => import("./ThemeToggle").then((mod) => ({ default: mod.ThemeToggle })),
+  { ssr: false },
+);
 
 const NAV_ITEMS = [
   { href: "/ai", label: "CHAT_AI" },
@@ -115,7 +124,8 @@ export function SevastolinkShell({
   }, [menuOpen]);
 
   return (
-    <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
+    <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--text-primary)]">
+      {SHOW_THEME_TOGGLE ? <ThemeToggle /> : null}
       <div className="crt-overlay" />
       <div className="crt-flicker-wrapper">
         <div className="seva-body" ref={bodyRef}>

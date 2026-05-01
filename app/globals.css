@@ -3,6 +3,13 @@
 
 html {
   color-scheme: dark;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
+}
+
+html[data-theme="calm"] {
+  color-scheme: light;
 }
 
 html,
@@ -24,26 +31,48 @@ body {
   --phosphor-glow-strong: rgba(0, 255, 65, 0.35);
   --bg: #020a04;
   --surface: #040d05;
-  --border: rgba(0,255,65,0.2);
-  --border-bright: rgba(0,255,65,0.5);
-  --font-mono: 'Share Tech Mono', monospace;
-  --font-display: 'VT323', monospace;
+  --border: rgba(0, 255, 65, 0.2);
+  --border-bright: rgba(0, 255, 65, 0.5);
+  --font-mono: var(--font-share-tech-mono), ui-monospace, monospace;
+  --font-display: var(--font-vt323), ui-monospace, monospace;
   /* Boot + post-clearance system lines: one size so typography cannot diverge */
   --seva-cli-system-font-size: 0.9rem;
   --seva-cli-system-letter-spacing: 0.08em;
+  --text-primary: var(--phosphor);
+  --text-secondary: var(--phosphor-dim);
+  --intro-radial-spot: rgba(0, 255, 65, 0.06);
+  --intro-bar-outer-shadow: 0 0 10px var(--phosphor-glow), inset 0 0 10px rgba(0, 0, 0, 0.45);
+  --seva-connector-stroke: #ffffff;
+  --seva-active-tab-bg: #000000;
+  --seva-active-tab-fg: #ffffff;
+  --seva-active-tab-border: #ffffff;
+  --seva-tab-rail-bg: #ffffff;
+  --seva-title-chip-bg: #000000;
+  --seva-title-chip-fg: #ffffff;
+  --seva-title-chip-border: #ffffff;
+  --seva-title-chip-text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+  --seva-link-bright-hover: #ffffff;
+  --body-line-height: 1.55;
 }
 
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--phosphor);
+  color: var(--text-primary);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  line-height: var(--body-line-height, 1.55);
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
 }
 
 .seva-root {
   overflow-x: hidden;
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease;
 }
 
 /* CRT OVERLAY EFFECT */
@@ -179,7 +208,7 @@ body {
 
 .seva-sidebar-title-connector-line {
   fill: none;
-  stroke: #ffffff;
+  stroke: var(--seva-connector-stroke);
   stroke-width: 2;
   stroke-linecap: square;
   stroke-linejoin: miter;
@@ -393,10 +422,10 @@ body {
 }
 
 .seva-sidebar-item.active {
-  background: #000;
-  color: #fff;
+  background: var(--seva-active-tab-bg);
+  color: var(--seva-active-tab-fg);
   font-weight: bold;
-  border: 1px solid #fff;
+  border: 1px solid var(--seva-active-tab-border);
   padding: 0;
   position: relative;
   z-index: 5;
@@ -406,7 +435,7 @@ body {
 }
 
 .seva-tab-rail {
-  background: #ffffff;
+  background: var(--seva-tab-rail-bg);
   width: 18px;
   flex-shrink: 0;
   box-shadow:
@@ -419,9 +448,9 @@ body {
   display: flex;
   align-items: center;
   padding: 0.85rem 1rem;
-  background: #000;
-  color: #fff;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+  background: var(--seva-active-tab-bg);
+  color: var(--seva-active-tab-fg);
+  text-shadow: var(--seva-title-chip-text-shadow);
   letter-spacing: 0.15em;
   font-size: 1rem;
   min-height: 44px;
@@ -457,13 +486,13 @@ body {
   /* breathing room between the chip and the panel below */
   margin-bottom: 1rem;
   padding: 0.75rem 1.25rem;
-  border: 3px solid #ffffff;
-  background: #000;
-  color: #ffffff;
+  border: 3px solid var(--seva-title-chip-border);
+  background: var(--seva-title-chip-bg);
+  color: var(--seva-title-chip-fg);
   font-size: 1rem;
   font-weight: bold;
   letter-spacing: 0.15em;
-  text-shadow: 0 0 4px rgba(255, 255, 255, 0.5);
+  text-shadow: var(--seva-title-chip-text-shadow);
   position: relative;
   z-index: 3;
 }
@@ -1302,7 +1331,7 @@ a.seva-cli-command-button.seva-external-link-btn {
 }
 
 .seva-inline-abort:hover {
-  color: #fff;
+  color: var(--seva-link-bright-hover);
   text-shadow: 0 0 8px var(--phosphor-glow-strong);
 }
 
@@ -1652,4 +1681,391 @@ a.seva-cli-command-button.seva-external-link-btn {
   animation: terminalFlicker 0.15s step-end infinite;
   vertical-align: text-bottom;
   margin-left: 2px;
+}
+
+/* ——— Calm mode (warm linen / sage accent) ——— */
+:root[data-theme="calm"] {
+  --accent: #8faf8a;
+  --phosphor: #8faf8a;
+  --phosphor-dim: #6b6460;
+  --phosphor-faint: #8e8680;
+  --phosphor-glow: rgba(143, 175, 138, 0.14);
+  --phosphor-glow-strong: rgba(143, 175, 138, 0.32);
+  --bg: #f9f6f1;
+  --surface: #faf8f5;
+  --border: #e8e4df;
+  --border-bright: rgba(44, 40, 37, 0.22);
+  --text-primary: #2c2825;
+  --text-secondary: #6b6460;
+  --font-mono: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), "Instrument Serif", ui-serif, serif;
+  --seva-cli-system-font-size: 0.95rem;
+  --seva-cli-system-letter-spacing: 0.06em;
+  --body-line-height: 1.78;
+  --intro-radial-spot: rgba(143, 175, 138, 0.12);
+  --intro-bar-outer-shadow: 0 1px 0 var(--border), inset 0 0 12px rgba(143, 175, 138, 0.08);
+  --seva-connector-stroke: var(--accent);
+  --seva-active-tab-bg: #2c2825;
+  --seva-active-tab-fg: #f9f6f1;
+  --seva-active-tab-border: #2c2825;
+  --seva-tab-rail-bg: var(--accent);
+  --seva-title-chip-bg: var(--surface);
+  --seva-title-chip-fg: var(--text-primary);
+  --seva-title-chip-border: var(--border);
+  --seva-title-chip-text-shadow: none;
+  --seva-link-bright-hover: var(--text-primary);
+}
+
+:root[data-theme="calm"] .crt-overlay {
+  display: none;
+}
+
+:root[data-theme="calm"] .crt-flicker-wrapper {
+  animation: none;
+}
+
+:root[data-theme="calm"] .seva-root {
+  background-image:
+    radial-gradient(ellipse 110% 70% at 92% 8%, rgba(143, 175, 138, 0.09) 0%, transparent 48%),
+    radial-gradient(ellipse 90% 60% at 8% 92%, rgba(196, 133, 106, 0.06) 0%, transparent 50%);
+}
+
+:root[data-theme="calm"] .seva-sidebar,
+:root[data-theme="calm"] .seva-main {
+  transition:
+    background-color 0.35s ease,
+    color 0.35s ease,
+    border-color 0.35s ease;
+}
+
+:root[data-theme="calm"] .seva-sidebar-card {
+  border-color: var(--accent);
+  box-shadow: 0 2px 20px rgba(44, 40, 37, 0.06);
+}
+
+:root[data-theme="calm"] .seva-sidebar-card-bio {
+  color: var(--text-secondary);
+  letter-spacing: 0.03em;
+  line-height: 1.75;
+}
+
+:root[data-theme="calm"] .seva-sidebar-item {
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+:root[data-theme="calm"] .seva-sidebar-item:not(.active) {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.14em;
+  border-color: var(--border-bright);
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .seva-tab-label {
+  letter-spacing: 0.12em;
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+}
+
+:root[data-theme="calm"] .seva-tab-rail {
+  box-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-title-chip {
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  border-width: 1px;
+  padding: 0.82rem 1.2rem;
+}
+
+:root[data-theme="calm"] .seva-title-chip-export:hover:not(:disabled) {
+  color: var(--accent);
+  text-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-chat-area {
+  border-color: var(--border-bright);
+  border-top-width: 4px;
+  border-top-color: var(--accent);
+  box-shadow: 0 8px 32px rgba(44, 40, 37, 0.06);
+}
+
+:root[data-theme="calm"] .seva-cli-system-line,
+:root[data-theme="calm"] .seva-cli-boot-static-lines {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  text-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-persona-chip,
+:root[data-theme="calm"] .seva-cli-command-button {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.1em;
+  border-color: var(--border-bright);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+:root[data-theme="calm"] .seva-persona-chip:hover:not(:disabled),
+:root[data-theme="calm"] button.seva-cli-command-button:hover:not(:disabled) {
+  box-shadow: none;
+  background: rgba(143, 175, 138, 0.18);
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] a.seva-cli-command-button {
+  background: transparent;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition:
+    background-size 0.35s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+:root[data-theme="calm"] a.seva-cli-command-button:hover {
+  background-color: transparent;
+  background-size: 100% 1px;
+  color: var(--text-primary);
+  box-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-cli-output,
+:root[data-theme="calm"] .seva-page-section {
+  line-height: 1.8;
+  text-shadow: none;
+  color: var(--text-secondary);
+  border-left-color: var(--accent);
+}
+
+:root[data-theme="calm"] .seva-cli-command-line {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-cli-prompt {
+  color: var(--accent);
+}
+
+:root[data-theme="calm"] .seva-bubble.user {
+  border-left-color: var(--accent);
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .seva-bubble.assistant {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="calm"] .seva-bubble.assistant::before,
+:root[data-theme="calm"] .seva-bubble.assistant::after {
+  border-color: var(--accent);
+}
+
+:root[data-theme="calm"] .seva-starter-btn {
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+:root[data-theme="calm"] .seva-starter-btn:hover {
+  background: rgba(143, 175, 138, 0.12);
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .seva-msg-label,
+:root[data-theme="calm"] .seva-typing-label {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  color: var(--text-secondary);
+}
+
+:root[data-theme="calm"] .seva-page-heading {
+  color: var(--text-primary);
+  text-shadow: none;
+}
+
+:root[data-theme="calm"] .seva-page-kicker {
+  color: var(--text-secondary);
+}
+
+:root[data-theme="calm"] .seva-page-signal-heading {
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+}
+
+:root[data-theme="calm"] .seva-page-grid > div {
+  background: rgba(143, 175, 138, 0.06);
+  border-color: var(--border-bright);
+}
+
+:root[data-theme="calm"] .seva-terminal-list li::before {
+  color: var(--accent);
+}
+
+:root[data-theme="calm"] a.seva-sidebar-card-link {
+  position: relative;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  transition:
+    background-size 0.35s ease,
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+}
+
+:root[data-theme="calm"] a.seva-sidebar-card-link:hover {
+  background-size: 100% 1px;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .seva-sidebar-card-link {
+  border-color: var(--border-bright);
+}
+
+:root[data-theme="calm"] .seva-module-info {
+  color: var(--text-secondary);
+}
+
+/* Intro / boot — calm */
+:root[data-theme="calm"] .intro-loading-scanlines {
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
+
+:root[data-theme="calm"] .intro-loading-vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(44, 40, 37, 0.12) 100%);
+}
+
+:root[data-theme="calm"] .intro-loading-flicker {
+  display: none;
+}
+
+:root[data-theme="calm"] .intro-loading-bar-fill {
+  box-shadow: 0 1px 8px rgba(143, 175, 138, 0.35);
+}
+
+:root[data-theme="calm"] .boot-heading {
+  text-shadow: none;
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .boot-line {
+  color: var(--text-primary);
+}
+
+:root[data-theme="calm"] .cursor-idle {
+  animation: none;
+  opacity: 0.45;
+  border-radius: 1px;
+}
+
+:root[data-theme="calm"] .cursor-processing {
+  animation: none;
+  opacity: 0.55;
+}
+
+:root[data-theme="calm"] .seva-sidebar-card-cursor {
+  animation: none;
+  opacity: 0.5;
+}
+
+:root[data-theme="calm"] .seva-cursor {
+  animation: none;
+  opacity: 0.5;
+  border-radius: 1px;
+}
+
+/* Theme toggle */
+.seva-theme-toggle {
+  position: fixed;
+  left: 1rem;
+  right: auto;
+  bottom: 1rem;
+  z-index: 10000;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border-bright);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  font-variant-caps: all-small-caps;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.seva-theme-toggle:hover {
+  border-color: var(--phosphor);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.16);
+}
+
+:root[data-theme="calm"] .seva-theme-toggle {
+  box-shadow: 0 6px 24px rgba(44, 40, 37, 0.08);
+}
+
+:root[data-theme="calm"] .seva-theme-toggle:hover {
+  box-shadow: 0 8px 28px rgba(44, 40, 37, 0.1);
+}
+
+.seva-theme-toggle:focus-visible {
+  outline: 2px solid var(--phosphor);
+  outline-offset: 2px;
+}
+
+.seva-theme-toggle__icon {
+  font-size: 0.95rem;
+  line-height: 1;
+  opacity: 0.92;
+}
+
+.seva-theme-toggle__label {
+  min-width: 3.25ch;
+  text-align: left;
+}
+
+@media (max-width: 480px) {
+  .seva-theme-toggle {
+    left: 0.65rem;
+    right: auto;
+    bottom: 0.65rem;
+    padding: 0.38rem 0.6rem;
+    font-size: 0.72rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  body,
+  .seva-root {
+    transition: none;
+  }
+
+  :root[data-theme="calm"] a.seva-sidebar-card-link {
+    transition: none;
+  }
+
+  .seva-theme-toggle {
+    transition: none;
+  }
 }
