@@ -164,6 +164,32 @@ body {
   min-height: 0;
   width: 100%;
   overflow: hidden;
+  position: relative;
+}
+
+/* SVG elbow from active sidebar tab (vertical center, right edge) to title chip (vertical center, left edge). Hidden & deps skipped via JS under 1000px. */
+.seva-sidebar-title-connector {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+.seva-sidebar-title-connector-line {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (max-width: 1000px) {
+  .seva-sidebar-title-connector {
+    display: none;
+  }
 }
 
 /* SIDEBAR */
@@ -406,17 +432,7 @@ body {
   color: var(--phosphor);
 }
 
-/* The Connecting Line from the active item to the title chip */
-.seva-sidebar-item.active::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -0.5rem;
-  width: 0.5rem;
-  height: 2px;
-  background: var(--phosphor);
-  box-shadow: 0 0 6px var(--phosphor-glow-strong);
-}
+/* Connector elbow is drawn via SVG in SevastolinkShell (see .seva-sidebar-title-connector). */
 
 /* MAIN AREA */
 .seva-main {
@@ -441,7 +457,7 @@ body {
   /* breathing room between the chip and the panel below */
   margin-bottom: 1rem;
   padding: 0.75rem 1.25rem;
-  border: 1px solid #ffffff;
+  border: 3px solid #ffffff;
   background: #000;
   color: #ffffff;
   font-size: 1rem;
