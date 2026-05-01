@@ -3,21 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type AriaAttributes, type ReactNode } from "react";
+import { SidebarProfileCard } from "./SidebarProfileCard";
 
 const NAV_ITEMS = [
   { href: "/ai", label: "CHAT_AI" },
   { href: "/about", label: "ABOUT" },
   { href: "/case-study", label: "PROJECT LOGS" },
 ];
-
-function formatTime(date: Date) {
-  return date.toLocaleTimeString("en-US", {
-    hour12: false,
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
-}
 
 type SevastolinkShellProps = {
   title: ReactNode;
@@ -35,20 +27,11 @@ export function SevastolinkShell({
   infoLine,
 }: SevastolinkShellProps) {
   const pathname = usePathname();
-  /** Avoid SSR/client clock mismatch (hydration errors in dev). */
-  const [time, setTime] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const sidebarRef = useRef<HTMLElement>(null);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const tick = () => setTime(formatTime(new Date()));
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  // Close menu when clicking outside the sidebar (menu control lives in header on mobile)
+  // Close mobile nav when clicking outside the sidebar
   useEffect(() => {
     if (!menuOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
@@ -65,51 +48,21 @@ export function SevastolinkShell({
     <div className="seva-root h-dvh w-dvw overflow-hidden bg-[var(--bg)] text-[var(--phosphor)]">
       <div className="crt-overlay" />
       <div className="crt-flicker-wrapper">
-        <header className="seva-header">
-          <div className="seva-header-left">
-            <div className="seva-logo-icon">
-              <svg
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden
-              >
-                <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </div>
-            <div>
-              <div className="seva-sys-name">NILESH.AI</div>
-              <div className="seva-subtitle">
-                Personal portfolio terminal. Designed by Nilesh Suvarna.
-              </div>
-            </div>
-          </div>
-          <div className="seva-header-right">
-            <div className="seva-status">
-              <div className="seva-status-dot" />
-              ONLINE
-            </div>
-            <div>SESSION: ACTIVE</div>
-            <div>{time ?? "--:--:--"}</div>
-            <button
-              ref={menuToggleRef}
-              type="button"
-              className="seva-menu-toggle seva-menu-toggle--header"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-expanded={menuOpen}
-              aria-label="Toggle navigation menu"
-            >
-              {menuOpen ? "[CLOSE]" : "[MENU]"}
-            </button>
-          </div>
-        </header>
-
         <div className="seva-body">
           <aside className="seva-sidebar" ref={sidebarRef} aria-label="Site navigation">
+            <div className="seva-sidebar-mobile-bar">
+              <button
+                ref={menuToggleRef}
+                type="button"
+                className="seva-menu-toggle seva-menu-toggle--mobile-nav"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-expanded={menuOpen}
+                aria-label="Toggle navigation menu"
+              >
+                {menuOpen ? "[CLOSE]" : "[MENU]"}
+              </button>
+            </div>
+            <SidebarProfileCard />
             <div className={`seva-sidebar-nav${menuOpen ? " open" : ""}`}>
               {NAV_ITEMS.map(({ href, label }) => {
                 const isActive = pathname === href;
