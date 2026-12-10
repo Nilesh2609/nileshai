@@ -12,8 +12,8 @@ User Experience and GDPR Compliance"
 A research-driven analysis examining how website tracking tools (such as
 analytics and cookie consent platforms) perform across three dimensions:
 technical functionality, user experience quality, and compliance with GDPR
-regulations. The work was grounded in real-world application at Hotel
-Rennschuh and contributes to the broader conversation around ethical,
+regulations. The work was grounded in real-world application at a
+family-run 4-star hotel and contributes to the broader conversation around ethical,
 user-centered data practices on the web.
 
 ---

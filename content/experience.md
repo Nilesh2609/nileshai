@@ -1,11 +1,10 @@
 # experience.md
 
-## Hotel Rennschuh GmbH — Werkstudent, Product Designer
-**Location:** Göttingen, Germany
+## A family-run 4-star hotel — Werkstudent, Product Designer
+**Location:** Germany
 **Duration:** July 2025 – March 2026 (9 months)
 
-A 4-star business and leisure hotel in Göttingen with 100+ rooms and
-conference facilities.
+A 4-star business and leisure hotel with conference facilities.
 
 ### Key Contributions
 - Rebuilt the end-to-end booking journey using Figma (design) and Replit

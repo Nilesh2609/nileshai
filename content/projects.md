@@ -2,7 +2,7 @@
 
 ## Design Projects
 
-### 1. Hotel Rennschuh — Website Redesign
+### 1. Hotel Muster — Website Redesign
 **Type:** UI/UX Design · Hospitality
 **Timeline:** July 2025 – March 2026
 **Role:** UX/UI Designer (Werkstudent)

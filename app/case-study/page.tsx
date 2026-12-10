@@ -22,8 +22,8 @@ function caseStudyLinkVisibleLabel(link: CaseStudyLink): string {
 
 const PORTFOLIO_CASE_STUDIES: CaseStudyLink[] = [
   {
-    href: "https://nileshdesign.framer.website/projects/hotel-rennschuh-redesign",
-    slug: "rennschuh",
+    href: "https://nileshsuvarna.vercel.app/work/hotel-muster",
+    slug: "hotel-muster",
   },
   {
     href: "https://nileshdesign.framer.website/projects/leadflo",
@@ -50,8 +50,8 @@ const PORTFOLIO_CASE_STUDIES: CaseStudyLink[] = [
 
 export default function CaseStudyPage() {
   const missionLogs = [
-    "MISSION: Website and booking flow redesign for Hotel Rennschuh.",
-    "CONTEXT: established local hotel in Göttingen with an outdated site and unclear paths to booking and contact.",
+    "MISSION: Website and booking flow redesign for Hotel Muster, a fictional sample hotel standing in for a real family-run 4-star hotel.",
+    "CONTEXT: established family-run 4-star hotel with an outdated site and unclear paths to booking and contact.",
     "STACK: Market research, information architecture, responsive UI design, visual refresh and booking flow optimization.",
     "IMPACT: Clearer room/offer presentation, smoother inquiry flow, and a site better aligned with the hotel's brand and guests' expectations.",
     "STATUS: ONGOING.",
