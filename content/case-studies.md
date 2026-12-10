@@ -4,7 +4,7 @@
 
 ---
 
-### 1. Hotel Rennschuh — Booking Journey Redesign
+### 1. Hotel Muster — Booking Journey Redesign
 
 **The Challenge:**
 The hotel's website looked visually outdated and was failing to convert
